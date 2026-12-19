@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arena · Mordecai e Rigby</title>
+<link rel="stylesheet" href="css/arena.css">
+<div id="msg">Carregando os personagens…</div>
+<div id="hud">
+  <div id="hudTopo" title="Arraste para mover · duplo clique para voltar ao lugar">
+    <span class="alca">⋮⋮</span><b>Arena · controles</b>
+    <button id="hudMin" title="Recolher / abrir">–</button>
+  </div>
+  <div id="hudCorpo">
+    <details open><summary>Mover</summary>
+      <div class="linha"><span class="dica">Controlar</span>
+        <label><input type="radio" name="ctrl" value="ambos" checked> Os dois</label>
+        <label><input type="radio" name="ctrl" value="mordecai"> Mordecai</label>
+        <label><input type="radio" name="ctrl" value="rigby"> Rigby</label></div>
+      <div class="mover">
+        <div class="seta">
+          <button data-seta="cima" aria-label="Frente">▲</button>
+          <button data-seta="esq" aria-label="Esquerda">◀</button>
+          <button data-seta="baixo" aria-label="Trás">▼</button>
+          <button data-seta="dir" aria-label="Direita">▶</button>
+        </div>
+        <div class="colunaMover">
+          <div class="dica">Setas ou WASD andam · Shift corre · teclas 1–5 trocam o passo</div>
+          <div class="linha" id="modos"></div>
+          <div class="linha"><label>Velocidade <input id="veloc" type="range" min="40" max="160" value="100"> <span id="velocV">100%</span></label>
+            <button id="reiniciar">Voltar ao início</button></div>
+        </div>
+      </div>
+    </details>
+    <details open><summary>Esqueleto</summary>
+      <div class="linha">
+        <label><input type="checkbox" id="esqueleto"> Mostrar ossos</label>
+        <label><input type="checkbox" id="soOssos"> Só os ossos</label>
+        <label><input type="checkbox" id="tpose"> Pose T (repouso)</label>
+      </div>
+      <div class="dica" style="margin-top:6px">Mordecai: <span id="ossos_mordecai"></span> (Mixamo, feito sobre a malha) · Rigby: <span id="ossos_rigby"></span> (Unreal, movimento do Mixamo por mapa de ossos)</div>
+    </details>
+    <details open><summary>Personagens</summary>
+      <div class="ficha"><label><input type="checkbox" id="ver_mordecai" checked> Mordecai</label>
+        <input id="tam_mordecai" type="range" min="50" max="200" value="100"><span id="tamV_mordecai">100%</span></div>
+      <div class="ficha"><label><input type="checkbox" id="ver_rigby" checked> Rigby</label>
+        <input id="tam_rigby" type="range" min="50" max="250" value="100"><span id="tamV_rigby">100%</span></div>
+    </details>
+    <details open><summary>Câmera e cena</summary>
+      <div class="linha">
+        <button data-v="tres">Três quartos</button>
+        <button data-v="frente">Frente</button>
+        <button data-v="lado">Lado</button>
+        <button data-v="tras">Costas</button>
+        <button data-v="topo">Topo</button>
+        <label><input type="checkbox" id="spin"> Girar sozinha</label>
+      </div>
+      <div class="dica" style="margin-top:6px">Quadrado fino = ¼ de unidade · linha forte = 1 unidade (a altura do Mordecai) · eixo vermelho = X, azul = Z</div>
+    </details>
+  </div>
+</div>
+<script type="importmap">{"imports":{"three":"./assets/vendor/arena/three.module.min.js","three/addons/":"./assets/vendor/arena/addons/"}}</script>
+<script type="module" src="js/arena/main.js"></script>
+</html>

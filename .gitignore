@@ -1,0 +1,4 @@
+qa/qr-celular.png
+node_modules/
+*.log
+.DS_Store

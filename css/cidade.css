@@ -1,0 +1,40 @@
+/* Maquete da carreira. O SVG reserva a altura e funciona sem WebGL. */
+alive-cidade { display: block; position:absolute; inset:0; visibility:hidden; pointer-events:none; }
+.cidade-ativa alive-cidade { visibility:visible; pointer-events:auto; }
+.cidade-ativa .trilha-arte { visibility:hidden; }
+alive-cidade canvas { width:100%; height:100%; display:block; touch-action:none; cursor:grab; }
+alive-cidade canvas:active { cursor:grabbing; }
+alive-cidade::after { content:""; pointer-events:none; position:absolute; inset:0; background:radial-gradient(ellipse at 50% 47%,transparent 40%,#0709163b 88%,#06091580), linear-gradient(#080d19a1,transparent 18%,transparent 79%,#070c16ab); }
+.cidade-ativa .trilha-status { pointer-events:none; z-index:2; backdrop-filter:blur(8px); }
+.cidade-controles { position:absolute; z-index:4; right:10px; bottom:12px; display:grid; border-radius:20px; background:#0d121ded; border:1px solid #ffffff25; box-shadow:0 3px 18px #03071170; }
+.cidade-controles button, .trilha [data-cam="play"] { width:40px; height:40px; display:grid; place-items:center; }
+.cidade-controles button + button { border-top:1px solid #ffffff1f; }
+.cidade-controles button:hover { color:var(--lime); }
+alive-cidade button svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.trilha [data-cam="play"] { position:absolute; z-index:4; left:12px; bottom:14px; width:auto; padding:0 15px 0 11px; display:flex; gap:6px; font-size:13px; font-weight:700; color:var(--lime); border-radius:22px; background:#0d121deb; border:1px solid #c6f43270; }
+[data-cam="play"] svg { fill:currentColor; width:16px; }
+[data-cam="play"][aria-pressed=true] :is(svg,span) { display:none; }
+[data-cam="play"][aria-pressed=true]::before { content:"■"; padding:0 4px; }
+[data-cam="play"][aria-pressed=true]::after { content:"Parar"; }
+alive-cidade progress { accent-color:var(--lime); position:absolute; bottom:0; width:100%; height:4px; z-index:3; }
+.cidade-ativa .no { width:44px; height:44px; z-index:1; transition:opacity .16s; }
+.cidade-ativa .no[aria-pressed=true] { z-index:2; }
+.cidade-ativa .no.fora,.cidade-ativa.percorrendo .no { opacity:0; pointer-events:none; visibility:hidden; }
+.cidade-ativa .no > span { --pin:#f6f8fd; position:relative; margin-top:-34px; color:#0a1116; font:800 13px var(--font); border-radius:50%; width:26px; height:26px; background:var(--pin); box-shadow:0 0 0 1px #0002,0 5px 16px #080b15ad; }
+.cidade-ativa .no > span::before { content:""; position:absolute; border:7px solid transparent; border-top:10px solid var(--pin); top:22px; }
+.cidade-ativa .no::before { content:""; position:absolute; top:19px; width:13px; height:8px; border:2px solid #faffd1; background:#c6f432; border-radius:50%; box-shadow:0 0 5px 2px #c6f43285,0 0 12px 4px #c6f43255; }
+.cidade-ativa .no:is(.agora,.feita,[aria-pressed=true]) > span { --pin:var(--lime); }
+.cidade-ativa .no.com-atleta > span { display:none; }
+.cidade-ativa .no.com-atleta::before { background:transparent; width:20px; height:10px; border-color:var(--lime); }
+.cidade-ativa .no > b { left:calc(50% + 17px); right:auto; min-width:0; top:6px; padding:5px 8px; border-radius:9px; background:#0e1320df; color:white; border-color:#c8d0df36; font:700 12px var(--font); box-shadow:0 2px 10px #0307134d; }
+.cidade-ativa .no.invertido > b { left:auto; right:calc(50% + 17px); }
+.cidade-ativa .no[aria-pressed=true] > b { border-color:#c6f43290; color:var(--lime); }
+.cidade-ativa .no > b small { font-size:9px; }
+.cidade-ativa .no:not([aria-pressed=true]) > b small { display:none; }
+.cidade-ativa .no.feita > b { color:var(--lime); }
+.cidade-ativa .no > span svg { width:15px; }
+@media(max-width:380px){
+  .cidade-controles { right:5px; }
+  .cidade-controles button { width:35px; height:36px; }
+  .cidade-ativa .no > b { font-size:11px; }
+}

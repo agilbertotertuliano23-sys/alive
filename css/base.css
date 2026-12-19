@@ -1,0 +1,87 @@
+/* Alive · tokens e base */
+:root {
+  --bg: #08090b;
+  --surface: #111317;
+  --surface-2: #171a1f;
+  --surface-3: #1e2228;
+  --line: #262b33;
+  --line-2: #323844;
+  --text: #eef1f4;
+  --muted: #8d95a2;
+  --faint: #5c6370;
+  --lime: #c6f432;
+  --lime-2: #e4ff8a;
+  --lime-ink: #0d1102;
+  --violet: #7a5cff;
+  --cyan: #35c8ff;
+  --pink: #ff5fd2;
+  --warn: #ffb547;
+  --bad: #ff6b6b;
+  --volta: linear-gradient(120deg, var(--cyan), var(--violet) 55%, var(--pink));
+  --r-s: 8px;
+  --r: 14px;
+  --r-l: 20px;
+  --gap: 16px;
+  --nav-h: 76px;
+  --font: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100dvh;
+}
+img { display: block; max-width: 100%; }
+a { color: inherit; }
+button, input, select { font: inherit; color: inherit; }
+h1, h2, h3, p { margin: 0; }
+
+main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 20px 16px calc(var(--nav-h) + 28px + env(safe-area-inset-bottom));
+}
+@media (min-width: 900px) {
+  main { padding: 28px 32px 64px; }
+}
+
+.tela[hidden] { display: none !important; }
+
+/* tipografia */
+.titulo {
+  font-size: clamp(26px, 6vw, 40px);
+  font-weight: 800;
+  font-stretch: 118%;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+}
+.sobre {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.nota { color: var(--muted); font-size: 13px; }
+.num {
+  font-stretch: 112%;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.lime { color: var(--lime); }
+.muted { color: var(--muted); }
+
+:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; border-radius: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

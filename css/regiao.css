@@ -1,0 +1,37 @@
+/* Alive · maquete da região: fundo noturno, controles discretos */
+.maq { position: fixed; inset: 0; z-index: 92; overflow: hidden; background: #101722; color: #eef3f8; }
+.maq-cena, .maq-cena canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.maq-nomes { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.maq-nomes span { position: absolute; top: 0; left: 0; padding: 2px 7px; border-radius: 6px; background: #0a0f17cc; font: 600 10px var(--mono); white-space: nowrap; }
+.maq-nomes .town { background: #eef3f8; color: #101722; font-size: 12px; }
+.maq-nomes .village { border: 1px solid #ffffff55; }
+.maq-nomes .farm { color: #a9b7c6; background: none; text-shadow: 0 1px 3px #000; }
+.maq-nomes .ponto { background: #fc5200; color: #fff; }
+.maq-nomes span[hidden] { display: none; }
+.maq-topo { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: start; pointer-events: none;
+  padding: calc(12px + env(safe-area-inset-top)) 14px 24px; background: linear-gradient(#101722e0, #10172200); }
+.maq-topo span { font: 600 10px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: #a9b7c6; }
+.maq-topo button { pointer-events: auto; }
+.maq button:not(.botao-cartaz):not(.pilula) { border: 1px solid #ffffff2e; border-radius: 10px; background: #0a0f17d0; color: #eef3f8; cursor: pointer; }
+.maq-topo button, .maq-zoom button { width: 40px; height: 40px; font-size: 18px; }
+.maq-zoom { position: absolute; right: 12px; top: 34%; display: flex; flex-direction: column; gap: 8px; }
+.maq-aviso { position: absolute; top: 45%; left: 16px; right: 16px; text-align: center; font: 500 13px var(--mono); }
+.maq-aviso[hidden], .maq-acoes[hidden] { display: none; }
+.maq-base { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 8px;
+  padding: 20px 12px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(#10172200, #101722 45%); }
+.maq-vistas, .maq-acoes { display: flex; gap: 8px; }
+.maq-vistas button { flex: 1; height: 34px; font: 600 11px var(--mono); text-transform: uppercase; }
+.maq-rotas { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.maq-rotas button { flex: none; padding: 8px 12px; text-align: left; }
+.maq-rotas b { display: block; font-size: 13px; }
+.maq-rotas span { font: 500 10px var(--mono); color: #a9b7c6; }
+.maq .maq-rotas button[aria-pressed="true"] { border-color: #fc5200; background: #2a1408; }
+.maq-acoes .botao-cartaz { flex: 1; }
+.maq small { font: 500 9px var(--mono); color: #7d8b9c; text-align: center; }
+
+/* identificação da corrida: rua atual e ruas percorridas */
+.onde { font: 600 13px var(--mono); text-align: center; }
+.onde:empty, .onde-passou[hidden] { display: none; }
+.rota-achada { margin: 0 0 8px; }
+.ruas-lista { list-style: none; margin: 0; padding: 0; }
+.ruas-lista li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid #ffffff14; }

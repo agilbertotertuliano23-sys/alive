@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Alive · Prévia mobile</title>
+  <style>
+    * { box-sizing:border-box; }
+    body { margin:0; background:#050608; color:#eff0f4; font:14px system-ui,sans-serif; }
+    main { display:grid; justify-items:center; gap:16px; padding:16px; }
+    nav { display:flex; gap:8px; align-items:center; }
+    button,a { cursor:pointer; color:inherit; font:inherit; background:#16171c; border:0; padding:10px 14px; border-radius:12px; text-decoration:none; }
+    button[aria-pressed=true] { background:#c6f432; color:#17191c; }
+    iframe { width:var(--largura,390px); height:min(844px,calc(100dvh - 90px)); border:0; border-radius:28px; box-shadow:0 0 0 1px #35353b; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav aria-label="Largura da prévia">
+      <button aria-pressed="false">320</button><button aria-pressed="true">390</button><button aria-pressed="false">430</button>
+      <a href="previa-atividades.html">Tela inteira ↗</a>
+    </nav>
+    <iframe title="Alive em tela de celular"></iframe>
+  </main>
+  <script>
+    const url='previa-atividades.html'+location.hash;
+    const tela=document.querySelector('iframe');
+    if(matchMedia('(max-width:779px)').matches) location.replace(url);
+    else tela.src=url;
+    for(const botao of document.querySelectorAll('button')) botao.onclick=()=>{
+      for(const el of document.querySelectorAll('button')) el.setAttribute('aria-pressed',String(el===botao));
+      tela.style.setProperty('--largura',botao.textContent+'px');
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+/* Boas-vindas e montagem do treino */
+.em-preparo .nav { display: none; }
+.em-preparo main { padding: 0; max-width: none; }
+#tela-preparar {
+  --borda: #303438;
+  --sec: #aab0b8;
+  --recuo: clamp(18px, 6vw, 32px);
+  display: flex; flex-direction: column;
+  max-width: 600px; min-height: 100svh; margin: auto;
+  background: #030404;
+}
+#tela-preparar button {
+  border: none; background: none; padding: 0; cursor: pointer; font-weight: 650;
+  transition: background-color .2s, transform .18s, color .18s;
+}
+#tela-preparar button:active { transform: scale(.97); }
+#tela-preparar svg:not(.pre-perfil) { width: 21px; height: 21px; flex: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.pre-cena {
+  position: relative; isolation: isolate; flex: 1 0 max(242px, 34svh); overflow: hidden;
+  background: radial-gradient(ellipse at 35% 68%, #232c1a 0, #0e1210 38%, #030404 75%);
+}
+[data-passo="0"] .pre-cena { flex-basis: max(320px, 55svh); background: radial-gradient(ellipse at 50% 60%, #222b19, #0c110f 44%, #030404 74%); }
+.pre-pista {
+  position: absolute; inset: 18% -25% -19%; transform: skewY(-16deg);
+  background: repeating-radial-gradient(ellipse at 50% 65%, transparent 0 8%, #dffe970f 8.1% 8.35%, transparent 8.5% 11%);
+  mask-image: linear-gradient(transparent, #000, transparent);
+}
+.pre-cena video {
+  position: absolute; left: 30%; top: 57%; transform: translate(-50%,-50%);
+  height: 113%; width: 80%; object-fit: contain; mix-blend-mode: screen;
+  mask-image: linear-gradient(transparent 1%, black 15% 82%, transparent 95%);
+  transition: left .5s, height .5s, top .5s;
+}
+[data-passo="0"] .pre-cena video { left: 50%; top: 51%; height: 116%; width: 100%; }
+.pre-topo, .pre-topo > div { display: flex; align-items: center; gap: 14px; }
+.pre-topo { position: absolute; inset: calc(14px + env(safe-area-inset-top)) 18px auto; }
+.pre-topo > div { flex: 1; }
+.pre-topo small { font: 500 11px var(--mono); white-space: nowrap; }
+.pre-marca { font-size: 34px; line-height: 1; font-weight: 800; font-stretch: 115%; letter-spacing: -.07em; }
+.pre-marca i { font-style: normal; color: var(--lime); }
+.pre-passos { display: flex; flex: 1; gap: 5px; }
+.pre-passos i { height: 4px; flex: 1; background: #ffffff33; border-radius: 2px; }
+.pre-passos .aceso { background: var(--lime); }
+#tela-preparar :is(.pre-topo, .pre-lista header) button { display: grid; place-items: center; width: 44px; height: 44px; background: #191c1ed9; border: 1px solid #ffffff1c; border-radius: 50%; }
+.pre-fala {
+  position: absolute; top: 43%; left: 49%; max-width: 46%; padding: 11px 15px; border-radius: 18px 18px 18px 3px;
+  background: #f0f3ec; color: #111610; text-wrap: balance; font-size: clamp(14px, 4vw, 18px);
+  font-weight: 750; line-height: 1.22; box-shadow: 0 5px 24px #0003;
+}
+.pre-fala:empty { display: none; }
+.pre-fala:not(:empty) { animation: aparecer-fala .32s ease-out; transform-origin: bottom left; }
+@keyframes aparecer-fala { from { opacity: 0; transform: scale(.8); } }
+.pre-painel, .pre-lista {
+  background: linear-gradient(170deg, #1a1d20, #101215 55%); border: 0; border-top: 1px solid #ffffff24;
+  border-radius: 32px 32px 0 0; padding: clamp(22px, 3.4svh, 36px) var(--recuo) calc(16px + env(safe-area-inset-bottom));
+}
+.pre-painel { position: relative; margin-top: -20px; display: flex; flex: 1 0 auto; flex-direction: column; gap: 26px; justify-content: space-between; }
+[data-passo="0"] .pre-painel { text-align: center; padding-top: clamp(32px, 5svh, 56px); }
+.pre-painel h1 { font-size: clamp(25px, 6.9vw, 34px); font-weight: 800; line-height: 1.08; letter-spacing: -.045em; outline: none; text-wrap: balance; }
+[data-passo="0"] h1 { font-size: clamp(32px, 8.8vw, 48px); }
+.pre-painel p { font-size: 15px; line-height: 1.4; color: var(--sec); margin: 9px 0 22px; text-wrap: pretty; }
+[data-passo="0"] .pre-painel p { max-width: 32ch; margin: 14px auto 0; text-wrap: balance; }
+.pre-painel footer { display: grid; gap: 6px; }
+#tela-preparar .pre-cta { position: relative; height: 56px; background: var(--lime); color: var(--lime-ink); font-size: 17px; font-weight: 750; border-radius: 16px; }
+#tela-preparar .pre-cta:hover { background: var(--lime-2); }
+.pre-cta svg { position: absolute; top: 50%; right: 18px; transform: translateY(-50%); }
+[data-sair] { min-height: 46px; font-size: 14px; color: #d3d8dc; }
+#tela-preparar :is(.pre-seletor, .pre-voz, .pre-lista > button) { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 14px; min-height: 52px; border-radius: 15px; text-align: left; }
+#tela-preparar .pre-seletor { background: #13161a; border: 1px solid #ffffff24; font-size: 17px; margin-top: 10px; }
+.pre-seletor span, .pre-lista span { flex: 1; }
+.pre-seletor small, .pre-metas small, .pre-resumo small { display: block; font-size: 12px; font-weight: 500; color: var(--sec); }
+.pre-seletor img, .pre-lista img { width: 40px; height: 46px; object-fit: cover; object-position: 50% 31%; border-radius: 10px; }
+#tela-preparar :is(.pre-seletor, .pre-lista) > svg:first-child { width: 40px; height: 46px; padding: 8px; color: var(--lime); }
+.pre-lista { margin: auto auto 0; width: min(100%, 540px); max-width: 100%; max-height: 90dvh; color: var(--text); animation: subir-lista .25s ease-out; }
+@keyframes subir-lista { from { transform: translateY(15%); opacity: 0; } }
+.pre-lista::backdrop { background: #000a; }
+.pre-lista header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.pre-lista > button[aria-pressed=false] svg:last-child, .pre-metas [aria-pressed=false] svg:last-child { visibility: hidden; }
+.pre-metas, .pre-treinos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+#tela-preparar :is(.pre-metas,.pre-treinos,.pre-opcoes) button { position: relative; padding: 12px; border: 1px solid var(--borda); border-radius: 14px; background: #191c20; }
+#tela-preparar .pre-metas button { text-align: left; }
+.pre-metas svg:first-child { display: block; margin-bottom: 10px; }
+.pre-metas svg:last-child { position: absolute; right: 12px; top: 12px; }
+.pre-metas b { font-size: 16px; }
+.pre-metas small { line-height: 1.25; margin-top: 2px; }
+#tela-preparar :is(.pre-metas,.pre-treinos,.pre-opcoes,.pre-lista) button[aria-pressed=true] { border-color: var(--lime); color: var(--lime); background: #c6f43212; }
+#tela-preparar .pre-seletor:hover, #tela-preparar button[aria-pressed=false]:hover { background: #252a30; }
+.pre-opcoes { display: flex; gap: 6px; }
+#tela-preparar .pre-opcoes button { flex: 1; min-height: 44px; padding: 7px 3px; font-size: 13px; }
+.pre-treinos button { font-size: 14px; line-height: 1.25; }
+.pre-faixa { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px; margin-block: 16px; font-weight: 650; }
+.pre-faixa output { text-align: right; color: var(--lime); font-weight: 750; font-size: 20px; }
+.pre-faixa input { grid-column: 1/-1; width: 100%; margin: 0; appearance: none; accent-color: var(--lime); height: 44px; background: linear-gradient(to right, var(--lime) var(--nivel), var(--borda) var(--nivel)) center / 100% 5px no-repeat; cursor: pointer; }
+.pre-faixa input::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; border-radius: 50%; background: var(--lime); border: 5px solid #eef8cd; }
+.pre-resumo { display: grid; gap: 3px; border-radius: 18px; padding: 15px 18px; background: linear-gradient(110deg, #c6f43218, #c6f43209); }
+.pre-resumo strong { font-size: 23px; color: var(--lime); letter-spacing: -.025em; }
+.pre-resumo span, .pre-label { font-size: 14px; }
+.pre-label { display: block; margin: 18px 0 8px; }
+.pre-painel .pre-dica { margin: 9px 0; font-size: 13px; }
+#tela-preparar .pre-voz { padding-inline: 0; border-top: 1px solid var(--borda); border-radius: 0; }
+.pre-voz i { width: 46px; height: 26px; margin-left: auto; border-radius: 20px; background: var(--line-2); padding: 4px; }
+.pre-voz i::after { content:''; display:block; width:18px; height:18px; border-radius:50%; background: white; transition: transform .2s; }
+.pre-voz[aria-pressed=true] i { background: var(--lime); }
+.pre-voz[aria-pressed=true] i::after { transform: translateX(20px); background: #141909; }
+@media (min-width: 900px) {
+  .em-preparo main { display: grid; place-items: center; min-height: 100svh; padding: 32px; background: radial-gradient(ellipse at 20% 25%, #161b17, #050607 66%); }
+  #tela-preparar { width: min(1080px, 100%); max-width: none; min-height: clamp(620px, 84svh, 820px); flex-direction: row; border-radius: 36px; overflow: hidden; border: 1px solid #ffffff15; }
+  #tela-preparar .pre-cena { flex: 1; }
+  .pre-topo { top: 28px; left: 28px; right: 28px; }
+  .pre-cena video { left: 37%; height: 91%; }
+  .pre-fala { top: 33%; left: 59%; max-width: 38%; }
+  #tela-preparar .pre-painel { flex: 0 0 48%; margin: 0; padding: clamp(34px, 4.1vw, 60px); border: none; border-radius: 0; justify-content: center; gap: 46px; }
+  #tela-preparar .pre-lista { margin: auto; border-radius: 26px; }
+}
+@media (max-width: 899px) and (max-height: 740px) {
+  #tela-preparar:not([data-passo="0"]) .pre-cena { flex-basis: 215px; }
+  .pre-painel { gap: 16px; padding-top: 20px; }
+  .pre-painel p { margin-bottom: 14px; }
+  .pre-topo { top: calc(8px + env(safe-area-inset-top)); }
+  .pre-cena video { height: 96%; }
+}
+@media (max-width: 365px) {
+  .pre-cta svg { display: none; }
+  #tela-preparar .pre-opcoes button { font-size: 12px; }
+  .pre-metas small { font-size: 11px; }
+}
+@media (max-width: 899px) {
+  #tela-preparar[data-passo="4"] .pre-cena { flex: 0 0 calc(96px + env(safe-area-inset-top)); }
+  [data-passo="4"] .pre-fala, [data-passo="4"] .pre-cena video, [data-passo="4"] .pre-pista { display: none; }
+  [data-passo="4"] .pre-painel { gap: 16px; }
+  [data-passo="4"] .pre-resumo { padding-right: 76px; position: relative; }
+  [data-passo="4"] .pre-resumo img { position: absolute; top: 14px; right: 12px; width: 54px; height: 68px; border-radius: 14px; object-fit: cover; object-position: center 30%; mix-blend-mode: screen; }
+  [data-passo="4"] .pre-resumo strong { font-size: 20px; }
+  [data-passo="4"] [data-movimento] { display: none !important; }
+}
+@media (min-width: 900px) { .pre-resumo img { display: none; } }

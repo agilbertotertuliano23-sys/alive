@@ -1,0 +1,14 @@
+{
+  "name": "Alive · Treinos",
+  "short_name": "Alive",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#08090b",
+  "theme_color": "#08090b",
+  "icons": [
+    { "src": "assets/icones/impulso-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

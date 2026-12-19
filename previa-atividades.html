@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#08090b">
+  <title>Alive · Periodização e estatísticas</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/inicio.css">
+  <link rel="stylesheet" href="css/periodizacao.css">
+  <link rel="stylesheet" href="css/estatisticas.css">
+  <style>
+    main { max-width:1160px; padding-bottom:40px; }
+    nav { display:flex; flex-wrap:wrap; align-items:center; gap:14px; border-bottom:1px solid var(--line); padding-bottom:16px; margin-bottom:20px; }
+    nav strong { color:var(--lime); font:italic 800 30px var(--font); letter-spacing:-1.8px; }
+    nav a { text-decoration:none; font-weight:650; font-size:14px; }
+    nav span { margin-right:auto; }
+    #paineis { display:flex; flex-direction:column; gap:80px; }
+    #calendario,#graficos { scroll-margin-top:18px; }
+    #calendario .periodo { margin:auto; max-width:356px; }
+    #calendario .cal-lista { padding:18px 12px; background:#101012; border-radius:28px; }
+    #calendario .cal-lista header { margin-bottom:14px; }
+    #calendario .cal-lista .cal-dica { display:none; }
+    #calendario .cal-mapa,#calendario .cal-meses { gap:3px; }
+    #calendario .cal-habito { gap:10px; }
+    #graficos { min-height:92vh; }
+    @media(max-width:779px) {
+      main {
+        padding: max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
+          calc(16px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+      }
+      nav { display:grid; grid-template-columns:1fr 1fr; gap:0 6px; padding:0; margin-bottom:12px; }
+      nav strong { font-size:26px; }
+      nav span { grid-column:1/-1; grid-row:2; margin-bottom:8px; font-size:12px; }
+      nav a { display:grid; place-items:center; min-height:44px; font-size:14px; }
+      nav a.lime { grid-column:2; grid-row:1; justify-self:end; font-size:13px; }
+      nav a[href^="#"] { color:#a6acba; border-bottom:2px solid transparent; }
+      main:not(:has(#graficos:target)) a[href="#calendario"],
+      main:has(#graficos:target) a[href="#graficos"] { color:white; border-color:var(--lime); }
+      #calendario,#graficos { min-height:0; scroll-margin-top:160px; }
+      #calendario .periodo { max-width:460px; }
+      #calendario .cal-lista { padding:0; background:none; }
+      #calendario .cal-mapa,#calendario .cal-meses { gap:clamp(2px,.75vw,3px); }
+      #graficos:not(:target), #paineis:has(#graficos:target) #calendario { display:none; }
+    }
+    @media(min-width:780px) {
+      #calendario .periodo { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:32px; max-width:744px; }
+      #calendario .cal-folha:not(:modal) { position:static; width:100%; margin:0; max-height:none; }
+      #calendario .cal-grade button { height:39px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <nav><strong>alive</strong><span class="nota">Demonstração · 26 semanas de exemplo</span>
+      <a href="#calendario">Calendário</a><a href="#graficos">Estatísticas</a><a class="lime" href="./#inicio">Abrir meu Alive ↗</a>
+    </nav>
+    <div id="paineis"><div id="calendario" data-dupla="sim"></div><div id="graficos"></div></div>
+  </main>
+  <script type="module">
+    // A prévia usa memória própria, sem consultar ou gravar o histórico do navegador.
+    const memoria = new Map();
+    Object.defineProperty(window, 'localStorage', { value: {
+      getItem: k => memoria.get(k) ?? null, setItem: (k,v) => memoria.set(k,v)
+    }});
+    const { estado } = await import('./js/estado.js');
+    const { exemplos } = await import('./qa/atividades-exemplo.js');
+    const { htmlPeriodizacao, montarCalendario } = await import('./js/periodizacao.js');
+    const { htmlEstatisticas, ligarEstatisticas, pararEstatisticas } = await import('./js/estatisticas.js');
+    estado.historico = exemplos();
+    estado.metasDia = {corrida:3, esteira:3, caminhada:4};
+    const cal = document.querySelector('#calendario'), stats = document.querySelector('#graficos');
+    cal.innerHTML = htmlPeriodizacao();
+    montarCalendario(cal);
+    const dupla = matchMedia('(min-width:780px)');
+    function ajustar() {
+      const folha = cal.querySelector('dialog');
+      if (folha.open) folha.close();
+      if (dupla.matches) cal.querySelector('.cal-habito').click();
+    }
+    ajustar();
+    dupla.addEventListener('change',ajustar);
+    cal.querySelector('a[href="#volta/estatisticas"]').href = '#graficos';
+    stats.innerHTML = htmlEstatisticas(estado.historico);
+    ligarEstatisticas(stats,estado.historico);
+    if (location.hash === '#graficos' && dupla.matches) stats.scrollIntoView();
+    document.querySelector('#paineis').addEventListener('click', async ev => {
+      const link = ev.target.closest('a[href^="#volta/s/"]');
+      if (!link) return;
+      ev.preventDefault();
+      pararEstatisticas();
+      dupla.removeEventListener('change',ajustar);
+      document.querySelector('style').remove();
+      const folha = await (await fetch('./index.html')).text();
+      const app = new DOMParser().parseFromString(folha,'text/html');
+      document.head.append(...app.querySelectorAll('link[rel=stylesheet]'));
+      document.body.replaceChildren(...app.body.querySelectorAll('nav,main'));
+      history.replaceState(null,'',link.hash);
+      await import('./js/app.js');
+      const voltar = document.querySelector('[data-vista-volta]');
+      if (voltar) { voltar.href='previa-atividades.html'; voltar.textContent='← Voltar à demonstração'; }
+    });
+  </script>
+</body>
+</html>
