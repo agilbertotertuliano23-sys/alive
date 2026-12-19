@@ -1,6 +1,7 @@
 // Alive · cartão "Guardado neste aparelho" na tela da sessão: baixar a corrida e rever, baixar ou apagar as filmagens.
 import * as A from './armazem.js';
 import { gpx, json, nomeArquivo } from './exportar.js';
+import { enviarCorrida } from './enviar.js';
 
 const mb = n => (n / 1048576).toFixed(1).replace('.', ',') + ' MB';
 const dur = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
@@ -12,6 +13,7 @@ export const htmlGuardado = h => `
     <div style="display:flex;flex-wrap:wrap;gap:8px">
       <button class="btn" type="button" data-baixar="json">Baixar corrida (.json)</button>
       ${h.rota ? '<button class="btn" type="button" data-baixar="gpx">Baixar percurso (.gpx)</button>' : ''}
+      <button class="btn" type="button" data-enviar>Enviar para análise</button>
     </div>
     <div data-clipes style="margin-top:12px"><span class="nota">Procurando filmagens…</span></div>
     <p class="nota" data-aviso hidden></p>
@@ -51,6 +53,25 @@ export async function ligarGuardado(raiz, h) {
     const b = ev.target.closest('button');
     if (!b) return;
     try {
+      if (b.hasAttribute('data-enviar')) {
+        // o envio leva o percurso GPS e as filmagens: só segue no segundo toque
+        if (b.dataset.armado !== '1') {
+          b.dataset.armado = '1'; b.textContent = 'Enviar percurso e filmagens? Toque de novo';
+          return avisar('Será enviado para o servidor do app: dados da corrida, percurso GPS e as filmagens desta sessão.');
+        }
+        b.disabled = true;
+        try {
+          const completo = (await A.obterCorrida(h.id).catch(() => null)) || h;
+          const clipes = await A.clipesDaSessao(h.id).catch(() => []);
+          const r = await enviarCorrida(completo, clipes, { progresso: avisar });
+          avisar(`Enviado. Código: ${r.envio} · ${r.enviados} de ${clipes.length} filmagem(ns)` + (r.falhas.length ? ' · ' + r.falhas.join(' · ') : '') + '. Passe o código para quem vai analisar.');
+          b.textContent = 'Enviado ✓';
+        } catch (e) {
+          avisar('Não enviou: ' + e.message);
+          b.disabled = false; b.dataset.armado = ''; b.textContent = 'Enviar para análise';
+        }
+        return;
+      }
       if (b.dataset.baixar) {
         const completo = (await A.obterCorrida(h.id).catch(() => null)) || h;   // a cópia do aparelho tem o percurso inteiro
         if (b.dataset.baixar === 'json') baixar(nomeArquivo(completo, 'json'), json(completo), 'application/json');
