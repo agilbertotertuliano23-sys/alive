@@ -4,7 +4,12 @@ import { registerHooks } from 'node:module'
 import { abrir } from '../js/camera/painel.js'
 import { simulador } from '../js/camera/simulador.js'
 
-const cena='export async function criarCena(){return {fechar(){},quadro(){return {pontos:[{alvo:[200,620]},{alvo:[500,750]}]}}}}'
+const cena=`export async function criarCena(){return {fechar(){},quadro(e){
+  globalThis.vista=e.vista
+  globalThis.vel=e.vel
+  const pontos=[{alvo:[200,620]},{alvo:[500,750]}].map((p,i)=>i===e.vista?.i?p:null)
+  return {pontos,imagem:e.vista?{}:null}
+}}}`
 registerHooks({resolve(s,c,next){
   if(s==='./cena.js') return {url:'data:text/javascript,'+encodeURIComponent(cena),shortCircuit:true}
   return next(s,c)
@@ -44,26 +49,36 @@ assert.equal(botao('principal').disabled,false)
 botao('fator').onclick()
 assert.equal(api.fator,10)
 botao('rec').onclick()
-for (const [clientX,clientY] of [[200,620],[500,750]]) el('canvas').onpointerdown({clientX,clientY})
-avancar(2960)
+assert.equal(globalThis.vista,null)
+botao('esq').onclick()
+for(let t=80;t<=800;t+=40) avancar(t)
+assert.equal(globalThis.vista.i,0)
+el('canvas').onpointerdown({clientX:200,clientY:620})
+botao('dir').onclick()
+for(let t=840;t<=1600;t+=40) avancar(t)
+assert.equal(globalThis.vista.i,1)
+el('canvas').onpointerdown({clientX:500,clientY:750})
+botao('frente').onclick()
+avancar(4500)
+assert.equal(globalThis.vista,null)
 assert.equal(api.sessao(),null)
-avancar(3040)
+avancar(4600)
 assert.equal(botao('principal').textContent,'Pausar')
 botao('mais').onclick()
 botao('fundo').onclick()
-avancar(4040)
+avancar(5600)
 assert.equal(api.sessao().velReal,10.5)
 botao('volta').onclick()
 assert.equal(api.sessao().reg.voltas[0].tempo,10)
 botao('principal').onclick()
-avancar(5040)
+avancar(6600)
 assert.equal(botao('principal').textContent,'Retomar')
 assert.equal(api.sessao().reg.movimento,10)
 botao('principal').onclick()
-avancar(6040)
+avancar(7600)
 assert.equal(api.sessao().reg.movimento,20)
 botao('principal').onclick()
-avancar(6080)
+avancar(7640)
 assert.equal(botao('fim').hidden,false)
 botao('fim').onclick()
 assert.match(el('section').innerHTML,/Resultado da simulação/)
@@ -73,3 +88,36 @@ assert.equal(fim,true)
 assert.ok(el('a').download.endsWith('.mp4'))
 URL.revokeObjectURL(el('a').href)
 console.log('OK · abertura, duas palmas, contagem, velocidade, pausa, retomada, conclusão e clipe')
+
+// Repete o ciclo sem tocar em Iniciar e sem GPS. Um giro do celular não deve
+// largar sozinho, e a cadência muda a animação sem alterar o velocímetro.
+const canais=new Map()
+window.addEventListener=(chave,fn)=>canais.set(chave,fn)
+window.removeEventListener=chave=>canais.delete(chave)
+globalThis.DeviceMotionEvent=globalThis.DeviceOrientationEvent={requestPermission:async()=>'granted'}
+const automatica=simulador(()=>segunda.fechar(),()=>agora)
+const segunda=abrir(automatica)
+await new Promise(r=>setImmediate(r))
+await botao('frente').onclick()
+function pulso(t,alpha,forca) {
+  agora=t
+  canais.get('deviceorientation')({alpha,beta:90,gamma:0})
+  canais.get('devicemotion')({accelerationIncludingGravity:{x:0,y:9.81+forca,z:0}})
+  avancar(t)
+}
+for(let t=8000;t<9400;t+=40) pulso(t,t<8500?10:100,t===8640?6:0)
+assert.equal(automatica.sessao(),null)
+assert.equal(globalThis.vista.i,0)
+for(let t=9400;t<=11560;t+=40) pulso(t,100,t%360<80?4:0)
+assert.ok(automatica.sessao())
+assert.ok(globalThis.vel>8)
+assert.equal(botao('principal').textContent,'Pausar')
+for(let t=11600;t<13800;t+=40) pulso(t,10,0)
+assert.equal(globalThis.vel,0)
+assert.equal(globalThis.vista,null)
+for(let t=13800;t<15900;t+=40) pulso(t,280,t%360<80?4:0)
+assert.equal(globalThis.vista.i,1)
+assert.ok(globalThis.vel>8)
+segunda.fechar()
+assert.equal(canais.size,0)
+console.log('OK · ativação por passos, lados, desaceleração, retomada e remoção dos ouvintes')

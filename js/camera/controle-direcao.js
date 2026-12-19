@@ -1,5 +1,5 @@
 import { sensor, ritmoVisual } from './movimento.js'
-import { normalizar, projetar } from './direcao.js'
+import { projetar } from './direcao.js'
 
 export function controleDirecao(api,el,aviso) {
   let movimento=api.sessao()?.sensor, fechado=false, inicio=0
@@ -59,7 +59,7 @@ export function controleDirecao(api,el,aviso) {
       }
       if(temGiro) angulo=giro
       else {
-        angulo=normalizar(angulo+normalizar(alvo-angulo)*(1-Math.exp(-dt*8)))
+        angulo+=(alvo-angulo)*(1-Math.exp(-dt*8))
         if(Math.abs(angulo-alvo)<.1) angulo=alvo
       }
       const vista=projetar(angulo,temGiro?movimento.inclinacao():0)
