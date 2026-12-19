@@ -22,17 +22,48 @@ function circulo(ctx,x,y,r,cor,largura=3) {
   ctx.strokeStyle=cor
   ctx.stroke()
 }
-function linhas(ctx,t,vel) {
-  for(let j=0;j<32;j++) {
-    const fase=(t*(.5+vel*.07)+j*.173)%1
-    const sinal=j%2?1:-1, x=360+sinal*(200+190*fase)
-    const y=670+Math.sin(53*j)*(280+340*fase)
-    ctx.strokeStyle=j%3?'white':lima
-    ctx.globalAlpha=Math.min(.55,vel*.024)*Math.sin(fase*Math.PI)
-    ctx.lineWidth=2+j%4
-    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+sinal*56,y+(y-670)*.18);ctx.stroke()
+function painel(ctx,e) {
+  const {info,fonte,cadenciaReal}=e
+  ctx.shadowColor='#000a';ctx.shadowBlur=8
+  texto(ctx,'alive',78,52,41,lima,850)
+  texto(ctx,info.auto?'PAUSA AUTOMÁTICA':info.pausa?'PAUSADO':fonte,535,48,20,'white',700,312)
+  const [inteiro,cs]=info.preciso.split(',')
+  texto(ctx,info.nome||'TEMPO',168,99,18,lima,700,254)
+  ctx.font='800 '+(inteiro.length>6?42:56)+'px monospace'
+  ctx.fillStyle='#fff'
+  ctx.fillText(inteiro,142,157,221)
+  ctx.font='700 28px monospace'
+  ctx.fillStyle=lima
+  ctx.fillText(','+cs,inteiro.length===4?237:269,157)
+  texto(ctx,'KM',405,99,18,lima)
+  texto(ctx,info.km,405,153,44,'white',750,165)
+  texto(ctx,'PARCIAL /KM',599,99,18,lima)
+  texto(ctx,info.ritmo,599,153,44,'white',750,180)
+  const linhas=[info.outro,cadenciaReal?Math.round(cadenciaReal)+' passos/min':''].filter(Boolean)
+  if(linhas.length) texto(ctx,linhas.join('     ·     '),360,200,23,'#e9edf5',600)
+  if(info.volta) texto(ctx,info.volta,360,236,23,lima)
+}
+
+// Pequenos rastros se desprendem da sola em contato com o chão.
+function rastros(ctx,p,t) {
+  if(!p.batida) return
+  const {instante,x,y,sentido}=p.batida
+  const f=(t-instante)/.27
+  if(f<0||f>1) return
+  ctx.save()
+  ctx.lineCap='round'
+  ctx.globalAlpha=(1-f)*.88
+  for(let i=0;i<6;i++) {
+    const d=(18+13*i)*f*sentido
+    const h=(i%3+1)*9*Math.sin(f*Math.PI)
+    ctx.beginPath()
+    ctx.strokeStyle=i%3?p.cor:'#fff'
+    ctx.lineWidth=2+i%3
+    ctx.moveTo(x+d,y-h)
+    ctx.lineTo(x+d+sentido*(9+6*i)*(1-f),y-h*.8)
+    ctx.stroke()
   }
-  ctx.globalAlpha=1
+  ctx.restore()
 }
 
 export function compor(ctx,{pontos,imagem},e) {
@@ -40,21 +71,21 @@ export function compor(ctx,{pontos,imagem},e) {
   ctx.save()
   ctx.textAlign='center'
   const sombra=ctx.createLinearGradient(0,0,0,1280)
-  sombra.addColorStop(0,'#03060bf7');sombra.addColorStop(.28,'#05050a00')
-  sombra.addColorStop(.7,'#05050a00');sombra.addColorStop(1,'#04050ae6')
-  ctx.fillStyle=sombra; ctx.fillRect(0,0,720,1280)
+  sombra.addColorStop(0,'#03060bce');sombra.addColorStop(.22,'#05050a00')
+  sombra.addColorStop(.82,'#05050a00');sombra.addColorStop(1,'#04050aa8')
+  if(!e.limpo){ ctx.fillStyle=sombra; ctx.fillRect(0,0,720,1280) }
   const camada=e.mascara&&e.camada?e.camada:ctx
   if(camada!==ctx) camada.clearRect(0,0,720,1280)
-  if(imagem&&efeitos&&e.vel>2) linhas(camada,t,e.vel)
-  for(const {x,y,cor,raio=92} of pontos.filter(Boolean)) {
+  for(const p of pontos.filter(Boolean)) {
+    const {x,y,raio=92}=p
     camada.save()
     camada.translate(x,y)
     camada.scale(raio/120,.15*raio/120)
     const piso=camada.createRadialGradient(0,0,0,0,0,132)
     piso.addColorStop(0,'#0009');piso.addColorStop(1,'#0000')
     camada.fillStyle=piso;camada.fillRect(-132,-132,264,264)
-    if(efeitos&&e.vel>2) circulo(camada,0,0,95+6*Math.sin(15*t),cor+'90',5)
     camada.restore()
+    if(efeitos&&e.vel>2) rastros(camada,p,t)
   }
   if(imagem) camada.drawImage(imagem,0,0)
   if(camada!==ctx) {
@@ -85,30 +116,14 @@ export function compor(ctx,{pontos,imagem},e) {
     }
   }
   for(const [x,y] of palmas) circulo(ctx,x,y,25,'white',6)
-  ctx.shadowColor='#000a';ctx.shadowBlur=10
-  texto(ctx,'alive',75,55,44,lima,850)
-  texto(ctx,info.auto?'PAUSA AUTOMÁTICA':info.pausa?'PAUSADO':e.fonte,538,51,22,'#fff',700,300)
-  texto(ctx,info.nome||'CRONÔMETRO',303,50,19,'#fff',700,200)
-  const [inteiro,cs]=info.preciso.split(',')
-  const tamanho=inteiro.length>6 ? 86 : 112
-  ctx.font='800 '+tamanho+'px monospace'
-  ctx.fillStyle='#fff'
-  ctx.fillText(inteiro,306,154)
-  ctx.font='700 48px monospace'
-  ctx.fillStyle=lima
-  ctx.fillText(','+cs,356+inteiro.length*tamanho*.301,154)
-  texto(ctx,'DISTÂNCIA · KM',178,205,21,lima)
-  texto(ctx,'RITMO PARCIAL · /KM',542,205,21,lima)
-  texto(ctx,info.km,178,263,55)
-  texto(ctx,info.ritmo,542,263,55)
-  texto(ctx,info.outro,360,312,25,'#fff',600)
-  if(info.volta) texto(ctx,info.volta,360,355,26,lima,700)
+  if(e.limpo&&!espera&&!contagem&&!largou) {ctx.restore();return}
+  if(!e.limpo) painel(ctx,e)
   if(contagem||largou) texto(ctx,contagem||'VAI!',360,1210,80,lima,900)
   else if(festa) texto(ctx,'KM '+info.parcial,360,410,52,lima)
-  if(espera&&imagem) {
+  if(espera&&imagem&&Math.abs(e.vista?.x-360)<270) {
     for(let i=0;i<2;i++) if(pontos[i]) texto(ctx,(acertos[i]?'✓  ':'')+(i?'Rigby':'Mordecai'),pontos[i].x,1108,28,pontos[i].cor)
     texto(ctx,acertos[e.vista?.i]?'Pronto!':'Bate aqui!',360,1154,46)
-    texto(ctx,e.indicacao,360,1203,27,'white',600)
+    if(!acertos[e.vista.i]) texto(ctx,e.indicacao,360,1203,27,'white',600)
   } else if(!espera&&!contagem&&!largou) {
     texto(ctx,info.aviso || (info.pausa?'Respire. A dupla espera por você.':info.vel>0?
       info.vel.toFixed(1).replace('.',',')+' km/h   •   KM '+(info.parcial+1):''),360,1192,29)

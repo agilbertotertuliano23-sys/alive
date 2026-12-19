@@ -100,12 +100,12 @@ export function mover(c,{t,dt,vel,espera,impacto=0,contagem,festa,corpo,costas=f
   const {p,rig,salvos,i}=c
   const {ossos:b,sinal}=rig
   for(const [o,q] of salvos) o.quaternion.copy(q)
-  const nome=passo(espera||contagem ? 0 : vel)
+  const nome=passo(espera||contagem||info?.pausa ? 0 : vel)
   const acao=p.acoes[nome]
   if (acao!==p.atual) {
     const anterior=p.atual
     const fase=anterior && anterior!==p.acoes[PARADO] ?
-      anterior.time/anterior.getClip().duration : (i ? .32 : .04)
+      anterior.time/anterior.getClip().duration : ((i ? .32 : .04)+(c.fase??0))%1
     acao.reset().play()
     if (anterior) acao.crossFadeFrom(anterior,.28,false)
     acao.time=acao.getClip().duration*fase
@@ -193,7 +193,17 @@ export function mover(c,{t,dt,vel,espera,impacto=0,contagem,festa,corpo,costas=f
     p.lado.position.x+=Math.max(0,4-caixa.min.x)-Math.max(0,caixa.max.x-716)
   }
   const ponto=pos(rig.mao).lerp(pos(rig.dedo),.8)
-  return {x:p.lado.position.x,y:base,altura,raio:94*fator,alvo:[ponto.x,1280-ponto.y],cor:i?'#ff825d':'#c6f432'}
+  if(corre&&vista) {
+    const peE=pos(b.LeftToeBase), peD=pos(b.RightToeBase)
+    const pe=peE.y<peD.y?peE:peD
+    const ladoPe=pe===peE?'E':'D'
+    if(ladoPe!==c.apoio&&base-1280+pe.y<altura*.085) {
+      c.apoio=ladoPe
+      c.batida={instante:t,x:pe.x-p.lado.position.x,y:base,sentido:-sinal}
+    }
+  } else {c.apoio=null;c.batida=null}
+  const batida=c.batida&&{...c.batida,x:lugar+c.batida.x}
+  return {x:p.lado.position.x,y:base,altura,batida,raio:132*fator,alvo:[ponto.x,1280-ponto.y],cor:i?'#ff825d':'#c6f432'}
 }
 
 function bracoEmRepouso(b,lado,local,sentido,peso,ataque,respirar) {
@@ -236,6 +246,9 @@ export async function criarCena() {
       if(!c.p.lado.visible) return null
       const espera=estado.espera&&!estado.acertos[i]||estado.impactos[i]>0
       if(estado.vista&&estado.t-(c.ultimo??-Infinity)>.35) {
+        c.fase=estado.fase
+        c.batida=null
+        c.apoio=null
         c.leve=espera?1:0
         c.andamento=estado.vel>0?1:0
         c.p.mixer.stopAllAction()

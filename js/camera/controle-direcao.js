@@ -3,7 +3,7 @@ import { normalizar, projetar } from './direcao.js'
 
 export function controleDirecao(api,el,aviso) {
   let movimento=api.sessao()?.sensor, fechado=false, inicio=0
-  let angulo=0, alvo=0, velocidade=0, metros=0, cadencia=0, ultimaVista
+  let angulo=0, alvo=0, velocidade=0, metros=0, cadencia=0, fase=0, ultimaVista
   const botao=el('sensor'), frente=el('frente')
   botao.hidden=!globalThis.DeviceMotionEvent&&!globalThis.DeviceOrientationEvent
   function indicar() {
@@ -62,7 +62,7 @@ export function controleDirecao(api,el,aviso) {
         angulo=normalizar(angulo+normalizar(alvo-angulo)*(1-Math.exp(-dt*8)))
         if(Math.abs(angulo-alvo)<.1) angulo=alvo
       }
-      const vista=projetar(angulo)
+      const vista=projetar(angulo,temGiro?movimento.inclinacao():0)
       if(ultimaVista!==(vista?.i??-1)) {
         const id=vista?.i??-1
         ultimaVista=id
@@ -76,7 +76,8 @@ export function controleDirecao(api,el,aviso) {
       if(velocidade<.3||info.pausa) velocidade=0
       cadencia=passos>0?(cadencia?cadencia+(passos-cadencia)*(1-Math.exp(-5*dt)):passos):0
       metros+=velocidade*dt/3.6
-      return {vel:velocidade,cadenciaReal:cadencia,metros}
+      if(velocidade>=1) fase=(fase+dt*(cadencia||Math.min(198,138+velocidade*3.1))/120)%1
+      return {vel:velocidade,cadenciaReal:cadencia,metros,fase}
     }
   }
 }

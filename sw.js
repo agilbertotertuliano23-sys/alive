@@ -1,5 +1,5 @@
 // Alive · funciona sem internet na rua: tenta a rede e cai na cópia guardada. Vídeos ficam de fora.
-const CACHE = 'alive-v19';
+const CACHE = 'alive-v20';
 const NUCLEO = [
   'js/camera/direcao.js', 'js/camera/controle-direcao.js', 'js/camera/paisagem.js',
   'css/camera.css', 'js/cronometro.js', 'js/armazem.js', 'js/exportar.js', 'js/guardado.js', 'js/camera/formacao.js', 'js/camera/pose.js',

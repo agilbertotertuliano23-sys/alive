@@ -2,9 +2,10 @@ import { dados, recorte, palmas, encontro, largada, detector } from './medidas.j
 import { fundo, compor } from './compor.js'
 import { gravador } from './clipe.js'
 import { guardarClipe } from '../armazem.js'
-import { sensor } from './movimento.js'
+import { controleDirecao } from './controle-direcao.js'
+import { paisagem } from './paisagem.js'
 import { cronometro, tabelaVoltas } from '../cronometro.js'
-import { acompanhar, padrao, previa } from './formacao.js'
+import { acompanhar, padrao } from './formacao.js'
 import { criarRastreador } from './pose.js'
 
 const fonte={gps:'GPS',esteira:'ESTEIRA',simulacao:'SIMULAÇÃO ×10'}
@@ -18,13 +19,18 @@ export function abrir(api) {
         <button data-id="sair" aria-label="Fechar câmera">×</button>
         <button data-id="lente">Virar</button>
         <button data-id="fx" aria-pressed="true">Efeitos</button>
-        <button data-id="sensor" aria-pressed="false" title="Usar acelerômetro na pausa automática" hidden>Sensor</button>
+        <button data-id="sensor" aria-pressed="false" title="Ativar ou desligar orientação e detecção de passos" hidden>Sensor</button>
         <button data-id="rec" aria-pressed="false" disabled>● Gravar</button>
       </div>
       <div class="dupla-tela">
-        <canvas width="720" height="1280" aria-label="Toque nas mãos dos dois corredores"></canvas>
+        <canvas width="720" height="1280" aria-label="Paisagem à frente, Mordecai à esquerda e Rigby à direita"></canvas>
         <video playsinline muted loop></video>
         <div class="dupla-clipes"></div>
+        <div class="dupla-barra dupla-rumo">
+          <button data-id="esq">← Mordecai</button>
+          <button data-id="frente">Fixar frente</button>
+          <button data-id="dir">Rigby →</button>
+        </div>
       </div>
       <p role="status" data-id="aviso">Carregando a dupla…</p>
       <div class="dupla-barra" data-id="painel" hidden>
@@ -52,33 +58,14 @@ export function abrir(api) {
   document.body.append(dialog)
   dialog.showModal()
   let fechado=false, cena, stream, mao, carregando=false, falhou=false
-  let selfie=true, demo=false, efeitos=!matchMedia('(prefers-reduced-motion: reduce)').matches
+  let selfie=false, demo=false, limpo=false, efeitos=!matchMedia('(prefers-reduced-motion: reduce)').matches
   let pedido=0, frame=0, anteriorT=0, leitura=0, detectadas=[], pontos=[]
   let partida=null, inicio=-Infinity, km=api.sessao()?.reg.parciais.length||0, festa=-Infinity
   const acertos=[false,false], batidas=[-Infinity,-Infinity]
   const gestos=[-Infinity,-Infinity]
   let corpo=padrao, rastreador, buscando=false, semPose=false, camada
   const ativo=()=>!!api.sessao()
-  let movimento=api.sessao()?.sensor
-  const sensorBtn=el('sensor')
-  sensorBtn.hidden=api.fonte!=='gps'||!globalThis.DeviceMotionEvent
-  sensorBtn.setAttribute('aria-pressed',String(!!movimento))
-  sensorBtn.onclick=async()=>{
-    sensorBtn.disabled=true
-    try {
-      if(movimento) {
-        movimento.fechar()
-        movimento=null
-      } else {
-        movimento=await sensor()
-        if(fechado){movimento?.fechar();return}
-      }
-      if(ativo()) api.sessao().sensor=movimento
-      sensorBtn.setAttribute('aria-pressed',String(!!movimento))
-      aviso(movimento?'Pausa automática com acelerômetro e GPS.':'Pausa automática pelo GPS.')
-    } catch {aviso('Sensor indisponível · pausa automática pelo GPS.')}
-    finally {sensorBtn.disabled=false}
-  }
+  const direcao=controleDirecao(api,el,aviso)
   const disponivel=!!(canvas.captureStream && globalThis.MediaRecorder)
   const reduzir=()=>{el('fx').setAttribute('aria-pressed',String(efeitos))}
   reduzir()
@@ -170,8 +157,8 @@ export function abrir(api) {
     video.muted=true
     try {
       if(demo) {
-        video.src='assets/videos/corrida-capa.mp4'
-        aviso(erro || (api.previa?'Simulador · ajuste o ritmo com − e +. Sem salvar no histórico.':'Fundo de exemplo · as métricas seguem a fonte escolhida.'))
+        aviso(erro || 'Use as setas para olhar para os lados. Toque em Iniciar para correr.')
+        return
       } else {
         if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)
           return ligar(true,'Prévia · a câmera precisa de HTTPS ou localhost.')
@@ -185,13 +172,13 @@ export function abrir(api) {
         selfie=(trilha.getSettings?.().facingMode|| (selfie?'user':'environment'))==='user'
         trilha.onended=()=>{if(id===pedido&&!fechado) ligar(true,'Câmera interrompida · prévia de exemplo.')}
         video.srcObject=stream
-        aviso(disponivel?'Vídeo opcional · clipes de até 30 s, sem áudio.':'Prévia ao vivo · gravação indisponível.')
+        aviso(el('sensor').hidden?'Use as setas para olhar para os lados.':'Aponte para o caminho e toque em Fixar frente para ativar a largada por passos.')
       }
       await video.play()
-      if(id===pedido&&!fechado) rastrear()
+      if(id===pedido&&!fechado) el('lente').textContent=selfie?'Traseira':'Selfie'
     } catch {
       if(id!==pedido||fechado) return
-      if(!demo) return ligar(true,'Sem acesso à câmera · usando vídeo de exemplo.')
+      if(!demo) return ligar(true,'Sem acesso à câmera · usando paisagem simulada.')
       aviso('Fundo indisponível · simulador 3D ativo.')
     }
   }
@@ -203,21 +190,22 @@ export function abrir(api) {
       batidas[i]=t
       navigator.vibrate?.(25)
     }
-    if(acertos.every(Boolean)&&partida===null) partida=t+3000
+    if(acertos.every(Boolean)&&partida===null&&!direcao.movimento?.mov) partida=t+3000
   }
   canvas.onpointerdown=ev=>{
     const b=canvas.getBoundingClientRect()
     const x=(ev.clientX-b.left)*720/b.width,y=(ev.clientY-b.top)*1280/b.height
     const agora=performance.now()
     if(ativo()) {
-      const i=pontos.findIndex(p=>Math.abs(p.x-x)<p.raio+22&&y>p.y-p.altura-20&&y<p.y+24)
+      const i=pontos.findIndex(p=>p&&Math.abs(p.x-x)<p.raio+22&&y>p.y-p.altura-20&&y<p.y+24)
       if(i>=0 && agora-gestos[i]>1200) gestos[i]=agora
+      if(i<0) limpo=!limpo
     } else if(partida===null) bater([[x,y]],agora)
   }
   function controles(s,info) {
     const controle=el('principal')
     controle.disabled=!s&&partida!==null
-    const rotulo=s?(info.pausa?'Retomar':'Pausar'):partida!==null?'Prepare-se':'Pular e iniciar'
+    const rotulo=s?(info.pausa?'Retomar':'Pausar'):partida!==null?'Prepare-se':'Iniciar'
     if(controle.textContent!==rotulo) controle.textContent=rotulo
     el('fim').hidden=!info.pausa
     el('volta').hidden=!s||info.pausa
@@ -228,13 +216,6 @@ export function abrir(api) {
       const v=s.painelVel.toFixed(1).replace('.',',')+' km/h'
       if(el('vel').textContent!==v) el('vel').textContent=v
     }
-    if(s&&demo) {
-      if(!info.vel) video.pause()
-      else {
-        video.playbackRate=Math.max(.5,Math.min(1.9,info.vel/10))
-        if(video.paused&&video.readyState>=2) video.play().catch(()=>{})
-      }
-    }
   }
 
   function quadro(agora) {
@@ -243,30 +224,36 @@ export function abrir(api) {
     if(agora-anteriorT<31) return
     const dt=Math.min(.08,(agora-anteriorT)/1000)
     anteriorT=agora
+    const {angulo,vista,passos}=direcao.amostra(agora,dt)
+    if(!ativo()&&partida===null&&passos>=125) partida=agora
     const fase=largada(agora,partida,ativo())
     const espera=fase==='palmas',contagem=typeof fase==='number'?fase:0
     if(!espera&&mao){mao.close();mao=null;detectadas=[]}
     if(fase==='largou') {
       api.iniciar()
       if(!ativo()) {aviso('Confira seu plano antes de iniciar.');partida=null;acertos.fill(false);return}
-      api.sessao().sensor=movimento
+      api.sessao().sensor=direcao.movimento
       inicio=agora
-      aviso('Toque no Mordecai para um aceno ou no Rigby para um salto.')
+      aviso('Toque na paisagem para ocultar os dados ou no personagem para interagir.')
     }
     const s=api.sessao(), info=dados(s)
     if(info.parcial>km){km=info.parcial;festa=agora}
-    const area=video.videoWidth&&video.readyState>=2 ? (demo?previa:recorte(video.videoWidth,video.videoHeight)):null
+    const area=!demo&&video.videoWidth&&video.readyState>=2 ? recorte(video.videoWidth,video.videoHeight):null
     const espelho=!demo&&selfie
-    if(espera&&mao&&area&&agora-leitura>=105) {
+    if(!vista) detectadas=[]
+    if(espera&&vista&&area&&!mao) rastrear()
+    if(espera&&vista&&mao&&area&&agora-leitura>=105) {
       leitura=agora
       try {
         detectadas=palmas(mao.detectForVideo(video,agora).landmarks,area,espelho)
         bater(detectadas,agora)
       } catch {mao.close();mao=null;detectadas=[];falhou=true}
     }
-    fundo(ctx,video,area,espelho)
+    const corrida=direcao.animar(info,s?passos:0,dt)
+    if(demo) paisagem(ctx,angulo,corrida.metros)
+    else fundo(ctx,video,area,espelho)
     let pose
-    if(!espera&&area&&!demo) {
+    if(!espera&&area&&selfie&&vista) {
       if(!rastreador) seguirCorpo()
       else {
         try { pose=rastreador.ler(canvas,agora) }
@@ -279,8 +266,8 @@ export function abrir(api) {
       c.width=720;c.height=1280
       camada=c.getContext('2d')
     }
-    const estado={t:agora/1000,dt,info,espera,contagem,vel:info.vel,
-      corpo,mascara:pose?.mascara,camada,costas:!demo&&!selfie&&!espera,
+    const estado={t:agora/1000,dt,info,espera,contagem,vista,angulo,limpo,...corrida,
+      corpo,mascara:pose?.mascara,camada,costas:false,
       preparo:contagem?Math.max(0,1-(partida-agora)/3000):0,
       gestos:gestos.map(t=>(agora-t)/1000),
       impactos:batidas.map(t=>Math.max(0,1-(agora-t)/430)),acertos,palmas:detectadas,
@@ -318,7 +305,7 @@ export function abrir(api) {
   return {fechar(){
     if(fechado)return
     fechado=true
-    if(!ativo()) movimento?.fechar()
+    direcao.fechar()
     cancelAnimationFrame(frame)
     document.removeEventListener('visibilitychange',suspender)
     window.removeEventListener('pagehide',sairDaPagina)
