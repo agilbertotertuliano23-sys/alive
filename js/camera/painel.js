@@ -211,7 +211,7 @@ export function abrir(api) {
     el('volta').hidden=!s||info.pausa
     el('painel').hidden=(!s&&!api.previa)||s?.fonte==='gps'
     el('menos').disabled=el('mais').disabled=!s
-    if(!s&&api.previa) el('vel').textContent='10,0 km/h'
+    if(!s&&api.previa&&el('vel').textContent!=='10,0 km/h') el('vel').textContent='10,0 km/h'
     if(s&&s.fonte!=='gps') {
       const v=s.painelVel.toFixed(1).replace('.',',')+' km/h'
       if(el('vel').textContent!==v) el('vel').textContent=v

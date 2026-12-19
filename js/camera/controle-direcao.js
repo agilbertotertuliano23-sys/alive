@@ -14,7 +14,8 @@ export function controleDirecao(api,el,aviso) {
   indicar()
   function centralizar() {
     movimento?.zerar()
-    alvo=angulo=0
+    alvo=0
+    if(movimento?.giro) angulo=0
     aviso(movimento?.mov&&!api.sessao()?'Frente definida. Comece a correr para largar.':'Frente definida. Vire para os lados para ver a dupla.')
   }
   async function alternar() {

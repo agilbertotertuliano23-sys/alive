@@ -107,6 +107,7 @@ const ctx=new Proxy({},{get:(obj,key)=>obj[key]??(()=>({addColorStop(){}}))})
 for(const espera of [true,false]) compor(ctx,{pontos,imagem:{}},{t:1,info:dados(s),espera,
     impactos:[0,1],acertos:[false,true],palmas:[palma],efeitos:true})
 import { acompanhar, lateral, medirCorpo, padrao } from '../js/camera/formacao.js'
+import { projetar } from '../js/camera/direcao.js'
 const p=Array.from({length:33},()=>({visibility:0}))
 assert.equal(medirCorpo(p),null)
 for(const [i,x,y] of [[11,.25,.37],[12,.45,.37],[0,.35,.3],[30,.34,.8],[31,.36,.71]])
@@ -140,6 +141,23 @@ for(const c of dupla) {
   }
   assert.ok(Math.abs(c.p.lado.rotation.y)>3.13)
   if(c.i) assert.ok(normal-topo>24,'Rigby deve saltar')
+}
+// A 90° os GLB ficam de perfil, no mesmo sentido do percurso.
+for(const c of dupla) {
+  const vista=projetar(c.i?90:-90)
+  const passos=new Set()
+  for(let k=0;k<66;k++) {
+    const p=mover(c,{t:10+k/30,dt:1/30,vel:11,espera:false,vista,cadenciaReal:165})
+    if(p.batida) passos.add(p.batida.instante)
+    assert.ok(Math.abs(Math.cos(c.p.lado.rotation.y))<1e-6)
+    assert.ok(c.i?c.p.lado.rotation.y<0:c.p.lado.rotation.y>0)
+    if(k%4===0){
+      c.p.lado.updateMatrixWorld(true)
+      const b=new T.Box3().setFromObject(c.p.lado,true)
+      assert.ok(b.min.x>0&&b.max.x<720)
+    }
+  }
+  assert.ok(passos.size>=4,'o movimento dos pés deve acionar os rastros')
 }
 const ordem=[]
 const camada=new Proxy({},{
