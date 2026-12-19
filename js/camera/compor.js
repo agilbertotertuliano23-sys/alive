@@ -45,18 +45,18 @@ export function compor(ctx,{pontos,imagem},e) {
   ctx.fillStyle=sombra; ctx.fillRect(0,0,720,1280)
   const camada=e.mascara&&e.camada?e.camada:ctx
   if(camada!==ctx) camada.clearRect(0,0,720,1280)
-  if(efeitos&&info.vel>2) linhas(camada,t,info.vel)
-  for(const {x,y,cor,raio=92} of pontos) {
+  if(imagem&&efeitos&&e.vel>2) linhas(camada,t,e.vel)
+  for(const {x,y,cor,raio=92} of pontos.filter(Boolean)) {
     camada.save()
     camada.translate(x,y)
     camada.scale(raio/120,.15*raio/120)
     const piso=camada.createRadialGradient(0,0,0,0,0,132)
     piso.addColorStop(0,'#0009');piso.addColorStop(1,'#0000')
     camada.fillStyle=piso;camada.fillRect(-132,-132,264,264)
-    if(efeitos&&info.vel>2) circulo(camada,0,0,95+6*Math.sin(15*t),cor+'90',5)
+    if(efeitos&&e.vel>2) circulo(camada,0,0,95+6*Math.sin(15*t),cor+'90',5)
     camada.restore()
   }
-  camada.drawImage(imagem,0,0)
+  if(imagem) camada.drawImage(imagem,0,0)
   if(camada!==ctx) {
     camada.save()
     camada.globalCompositeOperation='destination-out'
@@ -64,7 +64,9 @@ export function compor(ctx,{pontos,imagem},e) {
     camada.restore()
     ctx.drawImage(camada.canvas,0,0)
   }
-  for(const [i,{alvo:[x,y],cor}] of pontos.entries()) {
+  for(const [i,p] of pontos.entries()) {
+    if(!p) continue
+    const {alvo:[x,y],cor}=p
     if(espera&&!acertos[i]) {
       circulo(ctx,x,y,54,'#10132788',9)
       circulo(ctx,x,y,54,cor,5)
@@ -103,11 +105,11 @@ export function compor(ctx,{pontos,imagem},e) {
   if(info.volta) texto(ctx,info.volta,360,355,26,lima,700)
   if(contagem||largou) texto(ctx,contagem||'VAI!',360,1210,80,lima,900)
   else if(festa) texto(ctx,'KM '+info.parcial,360,410,52,lima)
-  if(espera) {
-    for(let i=0;i<2;i++) texto(ctx,(acertos[i]?'✓  ':'')+(i?'Rigby':'Mordecai'),pontos[i].x,1108,28,pontos[i].cor)
-    texto(ctx,'Bate aqui!',360,1154,54)
+  if(espera&&imagem) {
+    for(let i=0;i<2;i++) if(pontos[i]) texto(ctx,(acertos[i]?'✓  ':'')+(i?'Rigby':'Mordecai'),pontos[i].x,1108,28,pontos[i].cor)
+    texto(ctx,acertos[e.vista?.i]?'Pronto!':'Bate aqui!',360,1154,46)
     texto(ctx,e.indicacao,360,1203,27,'white',600)
-  } else if(!contagem&&!largou) {
+  } else if(!espera&&!contagem&&!largou) {
     texto(ctx,info.aviso || (info.pausa?'Respire. A dupla espera por você.':info.vel>0?
       info.vel.toFixed(1).replace('.',',')+' km/h   •   KM '+(info.parcial+1):''),360,1192,29)
   }

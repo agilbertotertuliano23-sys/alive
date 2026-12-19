@@ -26,6 +26,13 @@ dialog.dupla {
 }
 .dupla video {position:absolute; width:1px; height:1px; opacity:0; pointer-events:none}
 .dupla-barra {display:flex; gap:6px; justify-content:center; align-items:center}
+.dupla .dupla-rumo { position:absolute; bottom:0; left:50%; transform:translateX(-50%); width:min(100%,380px); padding:4px; background:#0a101add; border:1px solid #ffffff26; border-radius:30px; }
+.dupla .dupla-rumo:has([data-id="esq"][hidden]) {width:130px}
+.dupla .dupla-rumo button {min-height:38px; font-size:12px; background:transparent; white-space:nowrap}
+.dupla .dupla-rumo [aria-pressed="true"] {background:#304044;color:var(--lime)}
+.dupla .dupla-tela { margin-bottom:50px }
+.dupla .dupla-rumo {bottom:-52px}
+@media (max-height:550px){.dupla .dupla-rumo button {font-size:10px;min-width:0; padding:2px}}
 .dupla button,.dupla-salvar button {
   flex:1; font:700 clamp(12px,3.4vw,15px) var(--font); min-height:44px;
   padding:6px; border:0; border-radius:22px; color:white; background:#20242d; cursor:pointer;

@@ -96,7 +96,7 @@ function articular(o,eixo,angulo) {
 }
 
 export function mover(c,{t,dt,vel,espera,impacto=0,contagem,festa,corpo,costas=false,
-  preparo=0,gestos=[],largou=false,info}) {
+  preparo=0,gestos=[],largou=false,info,vista,cadenciaReal}) {
   const {p,rig,salvos,i}=c
   const {ossos:b,sinal}=rig
   for(const [o,q] of salvos) o.quaternion.copy(q)
@@ -112,7 +112,7 @@ export function mover(c,{t,dt,vel,espera,impacto=0,contagem,festa,corpo,costas=f
     p.atual=acao
   }
   const corre=nome!==PARADO
-  const cadencia=vel<5.8 ? 95+vel*6 : Math.min(198,138+vel*3.1)
+  const cadencia=cadenciaReal||(vel<5.8 ? 95+vel*6 : Math.min(198,138+vel*3.1))
   acao.timeScale=corre ? acao.getClip().duration*cadencia/120*(i?1.08:1) : 1
   p.mixer.update(dt)
   for(const [o,q] of salvos) q.copy(o.quaternion)
@@ -134,11 +134,11 @@ export function mover(c,{t,dt,vel,espera,impacto=0,contagem,festa,corpo,costas=f
   const agachar=pronto*.55+respirar*.19+voo*.32
   const aceno=Math.max(celebrar,toque)
   const guia=lateral(i,corpo)
-  const lugar=meio(guia.x,i?584:136,mao)
-  const base=meio(guia.y,1020,mao)
-  const fator=meio(guia.escala*.94,.98,mao)*(1-(.24+.14*ritmo)*Math.sin(giro))*(1-.16*pronto)
+  const lugar=vista?.x??meio(guia.x,i?584:136,mao)
+  const base=vista?.y??meio(guia.y,1020,mao)
+  const fator=vista?.escala??(meio(guia.escala*.94,.98,mao)*(1-(.24+.14*ritmo)*Math.sin(giro))*(1-.16*pronto))
   const escala=(i?563:408)*fator
-  const rumo=giro*sinal
+  const rumo=vista?vista.rumo*(1-mao):giro*sinal
   const local=(x,y,z)=>new V(x,y,z).applyAxisAngle(cima,rumo)
   const eixo=local(1,0,0)
   const altura=p.altura*escala
@@ -182,11 +182,12 @@ export function mover(c,{t,dt,vel,espera,impacto=0,contagem,festa,corpo,costas=f
   // Só a cabeça olha para o corredor. Os quadris continuam em paralelo.
   const ciclo=(t+i*3.65)%9
   const olhar=curva(ciclo/.38)*(1-curva((ciclo-.86)/.42))*ritmo
-  articular(b.Head,cima,sinal*Math.cos(giro)*(.45*olhar+.46*aceno+.23*mao))
+  const direcaoOlhar=vista?-Math.sign(rumo):sinal*Math.cos(giro)
+  articular(b.Head,cima,direcaoOlhar*(.45*olhar+.46*aceno+.23*mao))
   articular(b.Head,eixo,-pronto*.22+impacto*.23+.12*respirar+toque*.13*Math.sin(tempo<1.23?tempo*11:0))
   if(i) b.tail_01.rotateZ((.11+ritmo*.12)*Math.sin(t*(3+ritmo*5)))
   // No meio da troca de lente o passo fica de perfil e ocupa mais largura.
-  if(giro>.025&&giro<Math.PI-.025) {
+  if(!vista&&giro>.025&&giro<Math.PI-.025) {
     p.lado.updateMatrixWorld(true)
     const caixa=new T.Box3().setFromObject(p.lado,true)
     p.lado.position.x+=Math.max(0,4-caixa.min.x)-Math.max(0,caixa.max.x-716)
@@ -228,7 +229,21 @@ export async function criarCena() {
     motor.setSize(720,1280,false)
   } catch(e) {fechar();throw e}
   return {fechar, quadro(estado) {
-    const pontos=dupla.map((c,i)=>mover(c,{...estado,espera:estado.espera&&!estado.acertos[i]||estado.impactos[i]>0,impacto:estado.impactos[i]}))
+    // Em frente e atrás não há avatar. Também não reaproveitamos o último quadro.
+    if(estado.vista===null) return {pontos:[],imagem:null}
+    const pontos=dupla.map((c,i)=>{
+      c.p.lado.visible=!estado.vista||estado.vista.i===i
+      if(!c.p.lado.visible) return null
+      const espera=estado.espera&&!estado.acertos[i]||estado.impactos[i]>0
+      if(estado.vista&&estado.t-(c.ultimo??-Infinity)>.35) {
+        c.leve=espera?1:0
+        c.andamento=estado.vel>0?1:0
+        c.p.mixer.stopAllAction()
+        c.p.atual=null
+      }
+      c.ultimo=estado.t
+      return mover(c,{...estado,espera,impacto:estado.impactos[i]})
+    })
     motor.render(cena,cam)
     return {pontos,imagem:motor.domElement}
   }}

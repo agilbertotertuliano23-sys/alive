@@ -40,7 +40,7 @@ export function palmas(maos,area,espelho) {
 export function encontro(palmas,pontos,acertos,raio=100) {
   const hits=[]
   for (const [x,y] of palmas) {
-    const i=pontos.findIndex(({alvo:[a,b]},j)=>!acertos[j]&&!hits.includes(j)&&Math.hypot(x-a,y-b)<raio)
+    const i=pontos.findIndex((p,j)=>p&&!acertos[j]&&!hits.includes(j)&&Math.hypot(x-p.alvo[0],y-p.alvo[1])<raio)
     if(i>=0) hits.push(i)
   }
   return hits

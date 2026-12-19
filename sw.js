@@ -1,6 +1,7 @@
 // Alive · funciona sem internet na rua: tenta a rede e cai na cópia guardada. Vídeos ficam de fora.
-const CACHE = 'alive-v18';
+const CACHE = 'alive-v19';
 const NUCLEO = [
+  'js/camera/direcao.js', 'js/camera/controle-direcao.js', 'js/camera/paisagem.js',
   'css/camera.css', 'js/cronometro.js', 'js/armazem.js', 'js/exportar.js', 'js/guardado.js', 'js/camera/formacao.js', 'js/camera/pose.js',
   ...['painel','cena','clipe','compor','medidas','movimento','simulador'].map(id => 'js/camera/' + id + '.js'),
   ...['mapas-ossos','personagens','retarget'].map(id => 'js/arena/' + id + '.js'),

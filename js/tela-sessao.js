@@ -326,6 +326,7 @@ function ligarGps() {
       const frase = ruas.anuncio();
       if (frase) falar(frase);
     }
+    if (!s.reg.pausado) s.sensor?.rumo?.(c.heading, s.gps.vel);
     s.gps.ultimo = p;
   }, err => {
     if (s) s.gps.erro = err.code === 1
