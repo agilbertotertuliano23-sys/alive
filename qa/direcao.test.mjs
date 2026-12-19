@@ -8,7 +8,16 @@ assert.equal(normalizar(359),-1)
 assert.equal(azimute({alpha:270,beta:90,gamma:0}),90)
 assert.equal(azimute({alpha:90,beta:90,gamma:0}),-90)
 assert.equal(azimute({alpha:90,beta:0,gamma:0}),null)
-for(const ang of [-180,-135,-40,0,45,135,180]) assert.equal(projetar(ang),null)
+for(const ang of [null,undefined,NaN,Infinity,-Infinity]) assert.equal(projetar(ang),null)
+for(let ang=-180;ang<=180;ang++){
+  const v=projetar(ang)
+  if(Math.abs(ang)<=66||Math.abs(ang)>=114) assert.equal(v,null)
+  else {
+    assert.equal(v.i,ang<0?0:1)
+    assert.ok(v.opacidade>0&&v.opacidade<=1)
+    assert.equal(v.rumo,-Math.sign(ang)*Math.PI/2)
+  }
+}
 for (const s of [-1,1]) {
   const lateral=projetar(s*90)
   assert.equal(lateral.x,360)
@@ -24,9 +33,15 @@ dir.ler({alpha:1,beta:90,gamma:0},250)
 assert.ok(Math.abs(dir.angulo(250)+2)<.05)
 dir.zerar()
 assert.equal(dir.angulo(250),0)
-dir.rumo(272,12)
-for(let i=0;i<12;i++) dir.rumo(2,12)
-assert.ok(Math.abs(dir.angulo(290)+90)<5)
+dir.ler({alpha:91,beta:90,gamma:0},500)
+assert.equal(projetar(dir.angulo(500)).i,0)
+dir.ler({alpha:1,beta:90,gamma:0},510)
+assert.equal(projetar(dir.angulo(510)),null,'retorno imediato à frente')
+dir.ler({alpha:271,beta:90,gamma:0},800)
+assert.equal(projetar(dir.angulo(800)).i,1)
+assert.equal(dir.angulo(1500),null,'sinal vencido')
+dir.ler({alpha:271,beta:0,gamma:0},1510)
+assert.equal(dir.angulo(1510),null,'lente vertical sem azimute')
 
 const passos=amostrador()
 assert.equal(passos.passos(0),null)
@@ -51,6 +66,14 @@ globalThis.DeviceOrientationEvent=globalThis.DeviceMotionEvent={requestPermissio
 const botoes={}
 const el=id=>botoes[id]??={setAttribute(){}}
 const painel=controleDirecao({sessao:()=>null},el,()=>{})
+assert.equal(el('esq').hidden,true)
+el('dir').onclick()
+assert.equal(painel.amostra(0,1).vista,null)
+painel.abrirLente(true)
+el('esq').onclick()
+assert.equal(painel.amostra(0,1).vista.i,0)
+painel.abrirLente(false)
+assert.equal(painel.amostra(1,.01).vista,null)
 await el('frente').onclick()
 for(let t=0;t<2400;t+=20){
   tempo=t
@@ -61,6 +84,14 @@ for(let t=0;t<2400;t+=20){
   if(t===1400) assert.equal(vista.i,0)
   if(t===2200) {assert.equal(vista.i,1);assert.ok(passos>150)}
 }
+assert.equal(painel.amostra(3200,.01).vista,null)
+assert.equal(el('dir').hidden,true)
+painel.abrirLente(false)
+tempo=3300
+canais.get('deviceorientation')({alpha:60,beta:90,gamma:0})
+assert.equal(painel.amostra(tempo,.01).vista,null,'nova lente exige calibrar')
+el('frente').onclick()
+assert.equal(painel.amostra(tempo,.01).angulo,0)
 painel.fechar()
 assert.equal(canais.size,0)
-console.log('OK · rumo, curvas, inclinação, passada, parada e permissões de sensores')
+console.log('OK · laterais, troca de lente, inclinação, passada, parada e permissões de sensores')

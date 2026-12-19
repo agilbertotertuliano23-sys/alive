@@ -152,12 +152,14 @@ export function abrir(api) {
     desligar()
     const id=pedido
     demo=modo
+    direcao.abrirLente(demo)
+    pontos=[]
     el('lente').disabled=demo
     el('fundo').textContent=demo?'Usar câmera':'Demonstração'
     video.muted=true
     try {
       if(demo) {
-        aviso(erro || 'Use as setas para olhar para os lados. Toque em Iniciar para correr.')
+        aviso(erro || (direcao.movimento?.giro?'Aponte para o caminho e toque em Fixar frente.':'Use as setas para olhar para os lados. Toque em Iniciar para correr.'))
         return
       } else {
         if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)
@@ -172,7 +174,7 @@ export function abrir(api) {
         selfie=(trilha.getSettings?.().facingMode|| (selfie?'user':'environment'))==='user'
         trilha.onended=()=>{if(id===pedido&&!fechado) ligar(true,'Câmera interrompida · prévia de exemplo.')}
         video.srcObject=stream
-        aviso(el('sensor').hidden?'Use as setas para olhar para os lados.':'Aponte para o caminho e toque em Fixar frente para ativar a largada por passos.')
+        aviso(el('sensor').hidden?'Sem sensores. Use Demonstração para ver a dupla.':'Aponte para o caminho e toque em Fixar frente. Depois, gire 90° para cada lado.')
       }
       await video.play()
       if(id===pedido&&!fechado) el('lente').textContent=selfie?'Traseira':'Selfie'
@@ -224,7 +226,7 @@ export function abrir(api) {
     if(agora-anteriorT<31) return
     const dt=Math.min(.08,(agora-anteriorT)/1000)
     anteriorT=agora
-    const {angulo,vista,passos}=direcao.amostra(agora,dt)
+    const {angulo,vista:lateral,passos}=direcao.amostra(agora,dt)
     if(!ativo()&&partida===null&&passos>=125) partida=agora
     const fase=largada(agora,partida,ativo())
     const espera=fase==='palmas',contagem=typeof fase==='number'?fase:0
@@ -238,9 +240,10 @@ export function abrir(api) {
     }
     const s=api.sessao(), info=dados(s)
     if(info.parcial>km){km=info.parcial;festa=agora}
-    const area=!demo&&video.videoWidth&&video.readyState>=2 ? recorte(video.videoWidth,video.videoHeight):null
+    const area=!demo&&stream&&video.videoWidth&&video.videoHeight&&video.readyState>=2 ? recorte(video.videoWidth,video.videoHeight):null
+    const vista=demo||area?lateral:null
     const espelho=!demo&&selfie
-    if(!vista) detectadas=[]
+    if(!vista||!pontos[vista.i]) {detectadas=[];pontos=[]}
     if(espera&&vista&&area&&!mao) rastrear()
     if(espera&&vista&&mao&&area&&agora-leitura>=105) {
       leitura=agora
@@ -273,7 +276,7 @@ export function abrir(api) {
       impactos:batidas.map(t=>Math.max(0,1-(agora-t)/430)),acertos,palmas:detectadas,
       festa:agora-festa<1900,largou:agora-inicio<950,efeitos,
       fonte:api.previa?'SIMULAÇÃO ×'+api.fator:(demo?'PRÉVIA  /  ':'')+fonte[api.fonte],
-      indicacao:mao?'Mostre a palma nos círculos ou toque neles.':carregando?'Carregando gestos… Você já pode tocar.':'Toque nos dois círculos para largar.'}
+      indicacao:mao?'Aproxime a palma ou toque no círculo.':carregando?'Carregando gestos… Você já pode tocar.':'Toque na mão e vire para o outro lado.'}
     const render=cena.quadro(estado)
     pontos=render.pontos
     compor(ctx,render,estado)

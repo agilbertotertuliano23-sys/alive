@@ -54,14 +54,26 @@ export function paisagem(ctx,angulo,distancia) {
     }
     if(pontos.length) poligono(cor,pontos)
   }
-  plano(grad(590,1280,'#657665','#294432'),-200,4)
-  plano('#d5ba87',-3.55,3.55)
-  plano(grad(590,1280,'#828392','#464b5d','#272d3b'),-3.4,3.4)
-  for(const lado of [-1,1]) plano('#f5e3be',lado*3.18,lado*3.25)
-  for(let j=-4;j<40;j++) plano('#ffe396',-.045,.045,j*4-distancia%4,j*4+1.75-distancia%4)
+  plano(grad(590,1280,'#657665','#294432'),-200,4.5)
+  // Três raias paralelas. A faixa do meio é sempre a de quem filma.
+  // O centro de cada raia lateral coincide com o apoio dos pés (1135/477).
+  const largura=1135/477
+  plano(grad(590,1280,'#8da765','#47794d','#194a38'),-4.25,4.25)
+  for(let j=-9;j<46;j++) {
+    const z=j*4-distancia%4
+    plano('#0a322319',-4.25,4.25,z,z+2)
+    for(const s of [-1,1]){
+      const x=s*largura*1.5
+      plano('#f6ffe1ba',x,x-.32*s,z,z+.065)
+    }
+  }
+  for(const n of [-1.5,-.5,.5,1.5]){
+    const x=n*largura
+    plano('#f6ffe1d9',x-.032,x+.032)
+  }
   for(let j=26;j>=-7;j--) {
     const z=j*5-distancia%5
-    for(const x of [-5.1,3.72]){
+    for(const x of [-5.1,4.15]){
       const p=projetar(x,z)
       if(!p||p[0]<-450||p[0]>1170) continue
       const [u,v]=p, h=(v-horizonte)/1.52
@@ -75,6 +87,18 @@ export function paisagem(ctx,angulo,distancia) {
         ctx.fillStyle='#273740';ctx.fillRect(u-.065*h,v-.86*h,.13*h,.86*h)
         ctx.fillStyle='#e6e4cb';ctx.fillRect(u-.065*h,v-.81*h,.13*h,.18*h)
       }
+    }
+  }
+  for(let j=14;j>=-4;j--){
+    const z=j*10-distancia%10+1
+    for(const x of [-3.87,3.87]) {
+      const p=projetar(x,z)
+      if(!p||p[0]<-120||p[0]>840) continue
+      const [u,v]=p,h=(v-horizonte)*.24
+      ctx.fillStyle='#18291955';ctx.fillRect(u-h*.45,v-h*.06,h*1.14,h*.13)
+      ctx.fillStyle='#ff9725';ctx.fillRect(u-h*.44,v-h*.09,h*.88,h*.12)
+      poligono('#ff7819',[[u-h*.34,v],[u-h*.06,v-h],[u+h*.06,v-h],[u+h*.34,v]])
+      poligono('#fff5d6',[[u-h*.22,v-h*.43],[u-h*.16,v-h*.64],[u+h*.16,v-h*.64],[u+h*.22,v-h*.43]])
     }
   }
 }

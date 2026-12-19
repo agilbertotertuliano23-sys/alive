@@ -84,7 +84,7 @@ globalThis.createImageBitmap=async()=>({width:1,height:1,close(){}})
 const T=await import('three'),{GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js')
 GLTFLoader.prototype.loadAsync=function(url){return this.parseAsync(Uint8Array.from(readFileSync(url)).buffer,'')}
 
-const {preparar,mover,passo}=await import('../js/camera/cena.js')
+const {preparar,mover,passo,posicionar}=await import('../js/camera/cena.js')
 const dupla=await preparar(new T.Scene())
 assert.deepEqual(dupla.map(c=>c.p.id),['mordecai','rigby'])
 const pontos=dupla.map(c=>mover(c,{vel:0,dt:.03,t:0,espera:true,impacto:0}))
@@ -158,6 +158,30 @@ for(const c of dupla) {
     }
   }
   assert.ok(passos.size>=4,'o movimento dos pés deve acionar os rastros')
+}
+// O mesmo caminho do renderer cobre a espera, a largada, o treino e a pausa.
+let instante=15
+for(const angulo of [-90,0,90,55,-80,180,100,0]) {
+  const vista=projetar(angulo)
+  for(const fase of [{espera:true},{contagem:2,preparo:.8},{vel:11},{info:{pausa:true}}]) {
+    instante+=1
+    const pts=posicionar(dupla,{angulo,vista,t:instante,dt:1/30,acertos:[],impactos:[0,0],vel:0,...fase})
+    assert.equal(pts.filter(Boolean).length,vista?1:0)
+    for(const c of dupla) {
+      assert.equal(c.p.lado.visible,c.i===vista?.i)
+      if(c.i!==vista?.i) continue
+      assert.equal(c.p.lado.rotation.y,vista.rumo)
+      if(fase.espera&&Math.abs(angulo)===90) {
+        const mao=c.rig.fora.mao.getWorldPosition(new T.Vector3())
+        assert.ok(mao.z>0)
+        assert.ok(Math.abs(pts[c.i].alvo[0]-mao.x)<60)
+      }
+    }
+  }
+}
+for(const estado of [{},{angulo:0,vista:projetar(-90)},{angulo:-90,vista:projetar(90)}]) {
+  assert.deepEqual(posicionar(dupla,estado),[])
+  assert.ok(dupla.every(c=>!c.p.lado.visible))
 }
 const ordem=[]
 const camada=new Proxy({},{

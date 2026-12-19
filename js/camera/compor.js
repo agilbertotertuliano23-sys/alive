@@ -52,7 +52,7 @@ function rastros(ctx,p,t) {
   if(f<0||f>1) return
   ctx.save()
   ctx.lineCap='round'
-  ctx.globalAlpha=(1-f)*.88
+  ctx.globalAlpha*=(1-f)*.88
   for(let i=0;i<6;i++) {
     const d=(18+13*i)*f*sentido
     const h=(i%3+1)*9*Math.sin(f*Math.PI)
@@ -76,6 +76,9 @@ export function compor(ctx,{pontos,imagem},e) {
   if(!e.limpo){ ctx.fillStyle=sombra; ctx.fillRect(0,0,720,1280) }
   const camada=e.mascara&&e.camada?e.camada:ctx
   if(camada!==ctx) camada.clearRect(0,0,720,1280)
+  const opacidade=e.vista?.opacidade??1
+  camada.save()
+  camada.globalAlpha=opacidade
   for(const p of pontos.filter(Boolean)) {
     const {x,y,raio=92}=p
     camada.save()
@@ -88,6 +91,7 @@ export function compor(ctx,{pontos,imagem},e) {
     if(efeitos&&e.vel>2) rastros(camada,p,t)
   }
   if(imagem) camada.drawImage(imagem,0,0)
+  camada.restore()
   if(camada!==ctx) {
     camada.save()
     camada.globalCompositeOperation='destination-out'
@@ -95,6 +99,7 @@ export function compor(ctx,{pontos,imagem},e) {
     camada.restore()
     ctx.drawImage(camada.canvas,0,0)
   }
+  ctx.globalAlpha=opacidade
   for(const [i,p] of pontos.entries()) {
     if(!p) continue
     const {alvo:[x,y],cor}=p
@@ -105,22 +110,23 @@ export function compor(ctx,{pontos,imagem},e) {
     }
     if(impactos[i]&&efeitos) {
       const r=1-impactos[i]
-      ctx.globalAlpha=impactos[i]
+      ctx.globalAlpha=opacidade*impactos[i]
       circulo(ctx,x,y,36+r*102,cor,7)
       for(let n=0;n<12;n++) {
         const a=n*Math.PI/6+r*.33
         ctx.fillStyle=n%2?'white':cor
         ctx.fillRect(x+Math.cos(a)*(40+r*150),y+Math.sin(a)*(40+r*150),10,10)
       }
-      ctx.globalAlpha=1
+      ctx.globalAlpha=opacidade
     }
   }
   for(const [x,y] of palmas) circulo(ctx,x,y,25,'white',6)
+  ctx.globalAlpha=1
   if(e.limpo&&!espera&&!contagem&&!largou) {ctx.restore();return}
   if(!e.limpo) painel(ctx,e)
   if(contagem||largou) texto(ctx,contagem||'VAI!',360,1210,80,lima,900)
   else if(festa) texto(ctx,'KM '+info.parcial,360,410,52,lima)
-  if(espera&&imagem&&Math.abs(e.vista?.x-360)<270) {
+  if(espera&&imagem&&Math.abs(e.vista?.x-360)<178) {
     for(let i=0;i<2;i++) if(pontos[i]) texto(ctx,(acertos[i]?'✓  ':'')+(i?'Rigby':'Mordecai'),pontos[i].x,1108,28,pontos[i].cor)
     texto(ctx,acertos[e.vista?.i]?'Pronto!':'Bate aqui!',360,1154,46)
     if(!acertos[e.vista.i]) texto(ctx,e.indicacao,360,1203,27,'white',600)

@@ -70,7 +70,7 @@ export async function sensor() {
   if(mov) window.addEventListener('devicemotion',ouvir)
   if(giro) window.addEventListener('deviceorientation',virar)
   return {
-    mov,giro,passos:a.passos,angulo:d.angulo,inclinacao:d.inclinacao,zerar:d.zerar,rumo:d.rumo,
+    mov,giro,passos:a.passos,angulo:d.angulo,inclinacao:d.inclinacao,zerar:d.zerar,
     velocidade:v=>a.velocidadePausa(v,performance.now()),
     fechar(){
       window.removeEventListener('devicemotion',ouvir)

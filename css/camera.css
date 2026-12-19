@@ -28,6 +28,7 @@ dialog.dupla {
 .dupla-barra {display:flex; gap:6px; justify-content:center; align-items:center}
 .dupla .dupla-rumo { position:absolute; bottom:0; left:50%; transform:translateX(-50%); width:min(100%,380px); padding:4px; background:#0a101add; border:1px solid #ffffff26; border-radius:30px; }
 .dupla .dupla-rumo:has([data-id="esq"][hidden]) {width:130px}
+.dupla .dupla-rumo:has([data-id="frente"][hidden]) {display:none}
 .dupla .dupla-rumo button {min-height:38px; font-size:12px; background:transparent; white-space:nowrap}
 .dupla .dupla-rumo [aria-pressed="true"] {background:#304044;color:var(--lime)}
 .dupla .dupla-tela { margin-bottom:50px }

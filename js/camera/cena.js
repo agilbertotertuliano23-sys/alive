@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { lateral } from './formacao.js'
+import { projetar } from './direcao.js'
 import { carregarPersonagens, PARADO } from '../arena/personagens.js'
 import { UE_PARA_MIXAMO } from '../arena/mapas-ossos.js'
 
@@ -59,8 +60,8 @@ function apontar(a,b,direcao,peso) {
   const alvo = new Q().setFromUnitVectors(atual,direcao.normalize()).multiply(rot(a))
   a.quaternion.slerp(rot(a.parent).invert().multiply(alvo),peso)
 }
-function cumprimentar(r,peso,batida,t) {
-  const {braco,baixo,mao,sinal} = r
+function cumprimentar(r,peso,batida,t,sinal) {
+  const {braco,baixo,mao} = r
   apontar(braco,baixo,new V(.82*sinal,-.12+batida*.22,.55),peso)
   apontar(baixo,mao,new V((.28+.07*Math.sin(4*t))*sinal,.88,.4+batida*.55),peso)
   abrirPalma(r,peso)
@@ -138,7 +139,10 @@ export function mover(c,{t,dt,vel,espera,impacto=0,contagem,festa,corpo,costas=f
   const base=vista?.y??meio(guia.y,1020,mao)
   const fator=vista?.escala??(meio(guia.escala*.94,.98,mao)*(1-(.24+.14*ritmo)*Math.sin(giro))*(1-.16*pronto))
   const escala=(i?563:408)*fator
-  const rumo=vista?vista.rumo*(1-mao):giro*sinal
+  // De perfil, o braço mais próximo da lente é o direito à esquerda da
+  // pista e o esquerdo à direita. O tronco segue a pista até na largada.
+  const proximo=vista?rig.fora:rig
+  const rumo=vista?.rumo??giro*sinal
   const local=(x,y,z)=>new V(x,y,z).applyAxisAngle(cima,rumo)
   const eixo=local(1,0,0)
   const altura=p.altura*escala
@@ -162,16 +166,16 @@ export function mover(c,{t,dt,vel,espera,impacto=0,contagem,festa,corpo,costas=f
   const pausa=1-ritmo
   if(pausa>.001) for(const lado of ['Left','Right']) {
     const sentido=lado==='Left'?1:-1
-    const externo=sentido!==sinal
+    const externo=sentido!==proximo.sinal
     const peso=pausa*(externo?1:1-mao)
     const ataque=pronto*(externo?1:-1)
     bracoEmRepouso(b,lado,local,sentido,peso,ataque,respirar)
   }
 
   // O cumprimento fica perto do ombro. A resposta à batida vem do cotovelo.
-  if(mao>.001) cumprimentar(rig,mao,impacto,t)
+  if(mao>.001) cumprimentar(proximo,mao,impacto,t,sinal)
   if(aceno>.001) {
-    const membro=giro>Math.PI/2?rig.fora:rig
+    const membro=vista?proximo:giro>Math.PI/2?rig.fora:rig
     const {braco:a,baixo:f,sinal:ladoX}=membro
     const balanco=i ? .08 : .29*Math.sin(tempo<1.23?tempo*15:t*14)
     apontar(a,f,local(ladoX*.48,.50,.73),aceno)
@@ -192,7 +196,7 @@ export function mover(c,{t,dt,vel,espera,impacto=0,contagem,festa,corpo,costas=f
     const caixa=new T.Box3().setFromObject(p.lado,true)
     p.lado.position.x+=Math.max(0,4-caixa.min.x)-Math.max(0,caixa.max.x-716)
   }
-  const ponto=pos(rig.mao).lerp(pos(rig.dedo),.8)
+  const ponto=pos(proximo.mao).lerp(pos(proximo.dedo),.8)
   if(corre&&vista) {
     const peE=pos(b.LeftToeBase), peD=pos(b.RightToeBase)
     const pe=peE.y<peD.y?peE:peD
@@ -210,6 +214,29 @@ function bracoEmRepouso(b,lado,local,sentido,peso,ataque,respirar) {
   const a=b[lado+'Arm'],f=b[lado+'ForeArm']
   apontar(a,f,local(sentido*.26,-1,-.16+ataque*.78),peso)
   apontar(f,b[lado+'Hand'],local(sentido*(.2-.4*respirar),-.83+Math.abs(ataque)*.98,.5+ataque*.38),peso)
+}
+
+export function posicionar(dupla,estado) {
+  const {vista,angulo,t}=estado
+  const id=vista&&projetar(angulo)?.i===vista.i?vista.i:null
+  for(const c of dupla) c.p.lado.visible=c.i===id
+  if(id==null) return []
+  const c=dupla[id]
+  const impacto=estado.impactos[id]
+  const espera=(estado.espera&&!estado.acertos[id])||impacto>0
+  if(t-(c.ultimo??-Infinity)>.35) {
+    c.fase=estado.fase
+    c.batida=null
+    c.apoio=null
+    c.leve=espera?1:0
+    c.andamento=estado.vel>0?1:0
+    c.p.mixer.stopAllAction()
+    c.p.atual=null
+  }
+  c.ultimo=t
+  const pontos=[null,null]
+  pontos[id]=mover(c,{...estado,espera,impacto})
+  return pontos
 }
 
 export async function criarCena() {
@@ -240,23 +267,8 @@ export async function criarCena() {
   } catch(e) {fechar();throw e}
   return {fechar, quadro(estado) {
     // Em frente e atrás não há avatar. Também não reaproveitamos o último quadro.
-    if(estado.vista===null) return {pontos:[],imagem:null}
-    const pontos=dupla.map((c,i)=>{
-      c.p.lado.visible=!estado.vista||estado.vista.i===i
-      if(!c.p.lado.visible) return null
-      const espera=estado.espera&&!estado.acertos[i]||estado.impactos[i]>0
-      if(estado.vista&&estado.t-(c.ultimo??-Infinity)>.35) {
-        c.fase=estado.fase
-        c.batida=null
-        c.apoio=null
-        c.leve=espera?1:0
-        c.andamento=estado.vel>0?1:0
-        c.p.mixer.stopAllAction()
-        c.p.atual=null
-      }
-      c.ultimo=estado.t
-      return mover(c,{...estado,espera,impacto:estado.impactos[i]})
-    })
+    const pontos=posicionar(dupla,estado)
+    if(!pontos.length) return {pontos,imagem:null}
     motor.render(cena,cam)
     return {pontos,imagem:motor.domElement}
   }}
